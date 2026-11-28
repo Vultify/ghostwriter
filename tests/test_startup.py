@@ -3,18 +3,19 @@ to the app window."""
 
 import inspect
 import json
+import sys
 
 import pytest
 
 from ghostwriter import models, startup
 from ghostwriter.app import SLOW_MESSAGE, ready_notice
 from ghostwriter.settings import HOTKEYS
-from ghostwriter.speech import _download_reporter
+from ghostwriter.speech import _download_reporter, nvidia_available
 from ghostwriter.transcriber import gpu_available, model_path
 from ghostwriter.whisper_cpp import PROCESSOR
 
 # These two check the NVIDIA PC Ghostwriter was built on; PCs without an NVIDIA card use whisper.cpp instead.
-needs_nvidia = pytest.mark.skipif(not gpu_available(), reason="this PC has no NVIDIA card")
+needs_nvidia = pytest.mark.skipif(not gpu_available(), reason="faster-whisper only runs on Windows PCs with an NVIDIA card")
 
 
 @needs_nvidia
@@ -25,6 +26,11 @@ def test_this_pc_has_a_gpu_whisper_can_use():
 @needs_nvidia
 def test_this_pc_already_has_the_speech_model():
     assert models.downloaded(models.FASTER_WHISPER, has_nvidia=True)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows PCs with an NVIDIA card use faster-whisper")
+def test_linux_dictates_with_whisper_cpp_even_with_faster_whisper_installed():
+    assert models.resolve("auto", nvidia_available()) == models.WHISPER_CPP
 
 
 def _fake_hub(monkeypatch, downloaded: bool) -> list[bool]:

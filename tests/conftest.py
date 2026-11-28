@@ -75,7 +75,7 @@ def keep_users_clipboard():
 def transcriber():
     # Loaded once, and before any test window opens, so a window never sits frozen while Whisper loads.
     if not gpu_available():
-        pytest.skip("faster-whisper needs an NVIDIA card, and this PC doesn't have one")
+        pytest.skip("faster-whisper only runs on Windows PCs with an NVIDIA card")
     model = Transcriber()
     model.warm_up()
     return model

@@ -36,6 +36,8 @@ from faster_whisper import WhisperModel  # noqa: E402
 
 def gpu_available() -> bool:
     """Whether there's an NVIDIA GPU that faster-whisper can run on."""
+    if sys.platform != "win32":
+        return False  # only Windows installs ship the CUDA libraries; Linux runs whisper.cpp on every card
     try:
         return ctranslate2.get_cuda_device_count() > 0
     except Exception:

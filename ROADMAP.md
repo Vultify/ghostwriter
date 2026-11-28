@@ -160,7 +160,7 @@ The fresh app window from my mockups, app icons, totals and single deletes in Hi
 - **Checkpoint 12:** I try both and pick my default
 
 ## Phase 13: Linux (Omarchy, Hyprland on Wayland)
-Added 2026-11-03. Built and tested on my Omarchy laptop (Intel UHD 600, so slow but usable on a small model); a stronger Omarchy laptop comes later. Windows must keep working exactly as it does now.
+Added 2026-11-03. Built on my Omarchy laptop (Intel UHD 600, too slow for Whisper). Since 2026-11-28 my main PC dual boots Omarchy too, so real dictation is tested there on the RTX 4090, and the laptop stays my check for weak hardware. Windows must keep working exactly as it does now.
 - [x] Split the Windows-only code from the shared code behind a platform layer (also step one for macOS): `ghostwriter/windows`, picked by `ghostwriter/system.py`
 - [x] whisper.cpp built for Linux with Vulkan (`scripts/build_whisper_cpp.sh`). It runs on my laptop, but the UHD 600 is too slow for Whisper: Linux resets the chip mid dictation, so speed waits for a stronger laptop
 - [x] Hold-to-talk hotkey by reading the keyboard directly (`/dev/input`, user in the `input` group). I tried Hyprland's global shortcuts first: they reported presses but never releases, and binding Right Alt there locked up my typing. Unlike on Windows, apps still see the key
@@ -176,7 +176,8 @@ Added 2026-11-03. Built and tested on my Omarchy laptop (Intel UHD 600, so slow 
 - [x] Ghostwriter as Omarchy's dictation app, picked in Omarchy's menu (Setup > Defaults > Dictation): Omarchy's own keys (hold Right Alt, Alt + Space for hands free) reach Ghostwriter as signals through its adapter command, with no `input` group needed, and a press starts Ghostwriter in the bar when it isn't running
 - [ ] One-line install script for Linux (`get.sh`). On Omarchy it copies the panel into `~/.config/omarchy/plugins` on every install and update (a copy, not a link, so Omarchy loads it without warnings) and runs the bar setup. It also adds the launcher entry, and a `ghostwriter` command in `~/.local/bin` that starts it from any folder; the launcher and Start at login entries then run that command, so they no longer depend on the desktop honoring the entry's `Path=`
 - [ ] Check the Windows build still works on my PC before release
-- **Checkpoint 13:** I dictate into apps for a day on a Linux laptop strong enough for Whisper
+- [x] Linux dictates with whisper.cpp on every graphics card, NVIDIA included (faster-whisper is Windows only)
+- **Checkpoint 13:** I dictate into apps for a day on Omarchy on my main PC
 
 ## Later
 - macOS (Apple chips only): needs a Mac to test on, and Apple's $99 a year developer program to avoid "unidentified developer" warnings. Shares the window, dictionary, history, sounds, and whisper.cpp (Metal); rebuilds the hotkey (Fn/Globe works on Mac), paste, pill, menu bar icon, start at login, installer, and permission prompts. Step one, doable on Windows: split the Windows-only code from the shared code (done in Phase 13).
