@@ -83,15 +83,17 @@ class WhisperCpp:
             self._start()
         log.info("whisper.cpp is running on %s", self.device)
 
-    def transcribe(self, audio: np.ndarray, prompt: str | None = None) -> str:
-        """Turn 16 kHz mono float32 audio into text."""
+    def transcribe(self, audio: np.ndarray, prompt: str | None = None, skip_silence: bool = True) -> str:
+        """Turn 16 kHz mono float32 audio into text. skip_silence has the silence detector cut the quiet parts out
+        first."""
         with self._lock:
             if self._closing:
                 raise WhisperCppError("Ghostwriter is quitting, so whisper.cpp isn't transcribing anymore")
             if self._server.poll() is not None:
                 log.warning("whisper.cpp had stopped, so it's starting again")
                 self._start()
-            fields = {"language": "en", "temperature": "0", "response_format": "json", "vad": "true"}
+            fields = {"language": "en", "temperature": "0", "response_format": "json",
+                      "vad": "true" if skip_silence else "false"}
             if prompt:
                 fields["prompt"] = prompt
             timeout = REQUEST_SECONDS + REQUEST_SECONDS_PER_AUDIO_SECOND * len(audio) / SAMPLE_RATE
@@ -101,8 +103,11 @@ class WhisperCpp:
         return " ".join(reply.get("text", "").split())
 
     def warm_up(self) -> None:
-        """Run one throwaway pass so the first real dictation doesn't pay the graphics card's startup cost."""
-        self.transcribe(np.random.default_rng(0).normal(0, 0.01, SAMPLE_RATE).astype(np.float32))
+        """Run throwaway passes so the first real dictation doesn't pay the graphics card's or the silence detector's
+        startup cost. The detector drops this noise as silence, so the model gets its own pass without it."""
+        noise = np.random.default_rng(0).normal(0, 0.01, SAMPLE_RATE).astype(np.float32)
+        self.transcribe(noise, skip_silence=False)
+        self.transcribe(noise)
 
     def interrupt(self) -> None:
         """Stop the server now, ending a transcription in progress, so quitting never waits for a long one."""

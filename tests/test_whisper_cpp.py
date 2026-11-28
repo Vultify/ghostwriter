@@ -80,6 +80,25 @@ def test_whisper_cpp_transcribes_with_the_word_list_and_closes(spoken):
 
 
 @needs_whisper_cpp
+def test_warming_up_runs_the_model_and_the_silence_detector(monkeypatch):
+    """Noise alone is dropped as silence, which would leave the model's first real run for the first dictation."""
+    sent = []
+    post = WhisperCpp._post
+
+    def recording_post(self, fields, *rest):
+        sent.append(fields["vad"])
+        return post(self, fields, *rest)
+
+    monkeypatch.setattr(WhisperCpp, "_post", recording_post)
+    engine = WhisperCpp(*model_paths(models.WHISPER_CPP_COMPRESSED))
+    try:
+        engine.warm_up()
+    finally:
+        engine.close()
+    assert sorted(sent) == ["false", "true"]
+
+
+@needs_whisper_cpp
 def test_the_server_closes_when_ghostwriter_is_killed():
     """Even a crash or a forced quit takes whisper.cpp down with it, so it never sits in graphics memory."""
     script = ("import sys, time; sys.path.insert(0, r'%s'); from ghostwriter.whisper_cpp import WhisperCpp, "
