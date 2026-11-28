@@ -12,7 +12,8 @@ if os.environ.get("GHOSTWRITER_USER_DIR"):  # for tests, which must never touch 
 elif sys.platform == "win32":
     USER_DIR = PROJECT
 else:
-    USER_DIR = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "ghostwriter"
+    _data_home = Path(os.environ.get("XDG_DATA_HOME", ""))
+    USER_DIR = (_data_home if _data_home.is_absolute() else Path.home() / ".local" / "share") / "ghostwriter"
 OWN_APP = "Ghostwriter"  # how History names the app window itself
 SETTINGS_PATH = USER_DIR / "settings.json"
 DICTIONARY_PATH = USER_DIR / "dictionary.txt"  # personal, so it isn't in git

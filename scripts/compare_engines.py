@@ -166,7 +166,7 @@ def compare(files: list[Path], dictionary, download: bool) -> None:
             _, changes = mistakes(said[clip], text)
             report.append(f"  {name}, {elapsed:.2f} s: " + ("every word right" if not changes else "; ".join(changes)))
     print("\n".join(report))
-    RECORDINGS_DIR.mkdir(exist_ok=True)
+    RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
     (RECORDINGS_DIR / "comparison.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
 
 

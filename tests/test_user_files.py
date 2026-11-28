@@ -1,9 +1,12 @@
 """My files moving out of the program folder on Linux, once, without ever replacing one that's already moved."""
 
+import errno
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 from ghostwriter import paths, user_files
 
@@ -23,13 +26,13 @@ def test_my_files_move_into_the_user_folder(tmp_path):
     old, new = tmp_path / "checkout", tmp_path / "share" / "ghostwriter"
     old.mkdir()
     _old_copy(old)
-    moved = user_files.move_into_place(old, new)
-    assert moved == ["settings.json", "dictionary.txt", "history.db", "app-icons", "logs"]
+    moved, left = user_files.move_into_place(old, new)
+    assert moved == ["settings.json", "dictionary.txt", "history.db", "app-icons", "logs"] and left == []
     assert (new / "settings.json").read_text(encoding="utf-8") == '{"sound": "chime"}'
     assert (new / "logs" / "ghostwriter.log").read_text(encoding="utf-8") == "Ready.\n"
     assert (new / "app-icons" / "Firefox.png").read_bytes() == b"png"
     assert not (old / "settings.json").exists() and (old / "ghostwriter").is_dir()
-    assert user_files.move_into_place(old, new) == []  # only once
+    assert user_files.move_into_place(old, new) == ([], [])  # only once
 
 
 def test_a_file_already_in_the_user_folder_is_never_replaced(tmp_path):
@@ -38,15 +41,15 @@ def test_a_file_already_in_the_user_folder_is_never_replaced(tmp_path):
     new.mkdir()
     _old_copy(old)
     (new / "dictionary.txt").write_text("Moved first by another copy\n", encoding="utf-8")
-    moved = user_files.move_into_place(old, new)
-    assert "dictionary.txt" not in moved
+    moved, left = user_files.move_into_place(old, new)
+    assert "dictionary.txt" not in moved and left == ["dictionary.txt"]
     assert (new / "dictionary.txt").read_text(encoding="utf-8") == "Moved first by another copy\n"
     assert (old / "dictionary.txt").exists()  # left where it was, not lost
 
 
 def test_nothing_moves_when_my_files_already_live_in_the_program_folder(tmp_path):
     _old_copy(tmp_path)
-    assert user_files.move_into_place(tmp_path, tmp_path) == []
+    assert user_files.move_into_place(tmp_path, tmp_path) == ([], [])
     assert (tmp_path / "settings.json").exists()
 
 
@@ -64,3 +67,33 @@ def test_windows_keeps_my_files_in_the_program_folder_and_linux_in_my_data_folde
 
 def test_tests_never_touch_my_real_files():
     assert paths.USER_DIR == Path(os.environ["GHOSTWRITER_USER_DIR"])
+
+
+def test_a_move_to_another_drive_cut_short_is_redone_next_time(tmp_path, monkeypatch):
+    old, new = tmp_path / "checkout", tmp_path / "ghostwriter"
+    old.mkdir()
+    _old_copy(old)
+    monkeypatch.setattr(Path, "rename", _rename_across_drives(Path.rename))
+    copy = user_files.shutil.copytree
+
+    def cut_short(source, target, **options):
+        copy(source, target, **options)
+        raise OSError("disk full")
+
+    monkeypatch.setattr(user_files.shutil, "copytree", cut_short)
+    with pytest.raises(OSError):
+        user_files.move_into_place(old, new)
+    assert not (new / "app-icons").exists() and (old / "app-icons" / "Firefox.png").exists()
+    monkeypatch.setattr(user_files.shutil, "copytree", copy)
+    moved, _ = user_files.move_into_place(old, new)
+    assert "app-icons" in moved and (new / "app-icons" / "Firefox.png").read_bytes() == b"png"
+    assert not (old / "app-icons").exists() and not (new / "app-icons.moving").exists()
+
+
+def _rename_across_drives(rename):
+    """Path.rename as it behaves between two drives: refused, so the move has to copy."""
+    def refuse(self, target):
+        if Path(target).name.endswith(user_files._PARTIAL) or Path(self).name.endswith(user_files._PARTIAL):
+            return rename(self, target)  # the last step happens on the target's own drive
+        raise OSError(errno.EXDEV, "Invalid cross-device link")
+    return refuse

@@ -311,10 +311,9 @@ class StatusDisplay:
 def main() -> None:
     claimed = claim_single_instance()
     # Only the copy that runs moves my files, and before its log opens in their new folder.
-    moved = user_files.move_into_place() if claimed else []
+    moved, left, error = _move_user_files() if claimed else ([], [], None)
     _set_up_logging()
-    if moved:
-        log.info("Moved %s into %s", ", ".join(moved), USER_DIR)
+    _log_move(moved, left, error)
     if not claimed:
         open_window()  # starting it again, like from the Start menu, just opens the window
         return
@@ -458,6 +457,22 @@ def check_for_updates(tray: Tray) -> None:
     if desktop.ask_yes_no(question):
         log.info("Updating to %s", latest)
         updates.start_update()
+
+
+def _move_user_files() -> tuple[list[str], list[str], OSError | None]:
+    try:
+        return *user_files.move_into_place(), None
+    except OSError as error:  # Ghostwriter still starts, on whatever made it across
+        return [], [], error
+
+
+def _log_move(moved: list[str], left: list[str], error: OSError | None) -> None:
+    if moved:
+        log.info("Moved %s into %s", ", ".join(moved), USER_DIR)
+    if left:
+        log.warning("Left %s in %s, since %s already has its own", ", ".join(left), user_files.PROJECT, USER_DIR)
+    if error:
+        log.error("Couldn't move my files into %s: %s", USER_DIR, error)
 
 
 def claim_single_instance(name: str = INSTANCE_NAME) -> bool:

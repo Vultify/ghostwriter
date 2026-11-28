@@ -11,7 +11,7 @@ import logging
 import subprocess
 from pathlib import Path
 
-from ghostwriter import __version__, app_icons, models, sounds, startup, updates
+from ghostwriter import __version__, app_icons, models, sounds, startup, updates, user_files
 from ghostwriter.audio import loudness
 from ghostwriter.dictionary import AddedDates, DictionaryFile, entry_key, fix_line
 from ghostwriter.history import FILTER_APPS, MENU_APPS, PAGE_SIZE, History
@@ -337,6 +337,11 @@ def main() -> None:
     if not desktop.claim_single_instance(INSTANCE_NAME):
         app_window.bring_to_front(TITLE)
         return
+    # The tray app moves my files when it starts, but a window started on its own must not make new ones first.
+    try:
+        user_files.move_into_place()
+    except OSError:
+        log.exception("Couldn't move my files into %s", USER_DIR)
 
     import webview  # loaded here so the tray app can import this module without loading a browser
 
