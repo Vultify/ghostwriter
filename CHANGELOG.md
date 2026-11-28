@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Linux, Settings and the welcome no longer claim the hotkey is hidden from the app in front, since only Windows hides it there.
 
 ### Fixed
+- The first dictation after Ghostwriter starts is as quick as the rest with whisper.cpp. Its warm-up used to be skipped as silence, so the first dictation paid the graphics card's startup cost (up to a second).
 - On Linux, the old clipboard comes back even when Hyprland refuses the paste keys.
 
 ## [1.7.0] - 2026-11-22
