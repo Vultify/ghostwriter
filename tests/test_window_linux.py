@@ -6,8 +6,10 @@ import subprocess
 import sys
 import time
 
+import pytest
+
 from ghostwriter import models
-from ghostwriter.linux import app_window, desktop, shortcuts
+from ghostwriter.linux import app_window, desktop, hyprland, shortcuts
 from ghostwriter.window import TITLE, Api
 
 
@@ -41,14 +43,51 @@ def test_the_start_at_login_switch_adds_and_removes_the_autostart_entry(tmp_path
     assert api.state()["startAtLogin"] is False
 
 
-def test_the_window_starts_as_its_own_program(monkeypatch):
+def test_the_window_starts_as_its_own_program_with_its_crashes_in_its_log(monkeypatch, tmp_path):
     started = []
     monkeypatch.setattr(app_window.hyprland, "running", lambda: False)
+    monkeypatch.setattr(app_window, "WINDOW_LOG_PATH", tmp_path / "logs" / "window.log")
     monkeypatch.setattr(app_window.subprocess, "Popen", lambda args, **options: started.append((args, options)))
     app_window.open_window()
     args, options = started[0]
     assert args == [sys.executable, "-m", "ghostwriter.window"]
     assert options["cwd"] == app_window.PROJECT and options["start_new_session"]
+    assert options["stderr"].name == str(tmp_path / "logs" / "window.log")
+
+
+def test_on_nvidia_webkit_draws_without_dma_buf_unless_told_otherwise(tmp_path):
+    driver = tmp_path / "version"
+    environ = {}
+    app_window.avoid_nvidia_crash(environ, driver)
+    assert environ == {}  # other graphics keep the faster way
+    driver.write_text("NVRM version: 615.78.08")
+    app_window.avoid_nvidia_crash(environ, driver)
+    assert environ == {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}
+    environ = {"WEBKIT_DISABLE_DMABUF_RENDERER": "0"}
+    app_window.avoid_nvidia_crash(environ, driver)
+    assert environ == {"WEBKIT_DISABLE_DMABUF_RENDERER": "0"}
+
+
+@pytest.mark.skipif(not hyprland.running(), reason="checks the window on Hyprland")
+def test_the_real_window_opens_and_closes():
+    """The page really shows, which on NVIDIA needs WebKit's DMA-BUF drawing off."""
+    if app_window._window_processes():
+        pytest.skip("a Ghostwriter window is already open")
+    def showing():
+        return any(window["class"] == shortcuts.APP_ID for window in json.loads(hyprland.request("j/clients")))
+
+    app_window.open_window()
+    try:
+        for _ in range(100):
+            if showing():
+                break
+            time.sleep(0.1)
+        else:
+            pytest.fail("the window never showed")
+        time.sleep(2)  # a window WebKit can't draw shows for a moment before it ends
+        assert showing() and app_window._window_processes()
+    finally:
+        app_window.close_window(TITLE)
 
 
 def test_on_hyprland_it_floats_centered_and_shrinks_to_fit_a_small_screen(monkeypatch):

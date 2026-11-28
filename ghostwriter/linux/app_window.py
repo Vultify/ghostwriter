@@ -15,7 +15,7 @@ from gi.repository import GLib
 
 from ghostwriter.linux import hyprland
 from ghostwriter.linux.shortcuts import APP_ID
-from ghostwriter.paths import PROJECT
+from ghostwriter.paths import PROJECT, WINDOW_LOG_PATH
 
 WEB_ENGINE = "gtk"  # pywebview's name for WebKitGTK
 OWN_FRAME = False  # the desktop frames the window, not the page
@@ -24,6 +24,7 @@ MISSING_ENGINE_MESSAGE = (
     "Dictation still works: use the ghost in the bar."
 )
 _WINDOW_MODULE = "ghostwriter.window"
+_NVIDIA_DRIVER = Path("/proc/driver/nvidia/version")  # there while NVIDIA's own driver runs the graphics card
 WIDTH, HEIGHT = 1360, 920  # the window's size, as on Windows
 MIN_WIDTH, MIN_HEIGHT = 940, 640  # the smallest the page fits in, as window.py tells GTK
 SCREEN_MARGIN = 40  # kept free around a floating window on a screen too small for the full size
@@ -51,14 +52,28 @@ log = logging.getLogger("ghostwriter")
 GLib.set_prgname(APP_ID)
 
 
+
+def avoid_nvidia_crash(environ=os.environ, driver: Path = _NVIDIA_DRIVER) -> None:
+    """WebKitGTK's DMA-BUF drawing makes NVIDIA's driver end the window on Wayland ("Error 71 (Protocol error)")
+    before it shows, so on NVIDIA it draws the older way. Never over the user's own choice."""
+    if driver.exists():
+        environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+
+
+avoid_nvidia_crash()  # before WebKit starts, which reads it once
+
+
 def open_window() -> None:
     """Start the app window as its own program. A second start brings the open one to the front instead."""
     # With a window already open, the new start only brings it to the front, and replacing the rule could change
     # the open window's size.
     if hyprland.running() and not _window_processes():
         _float_on_hyprland()
-    subprocess.Popen([sys.executable, "-m", _WINDOW_MODULE], cwd=PROJECT, start_new_session=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # WebKit and GTK report their own crashes on stderr, outside Python's logging, so they go in the window's log.
+    WINDOW_LOG_PATH.parent.mkdir(exist_ok=True)
+    with WINDOW_LOG_PATH.open("ab") as errors:
+        subprocess.Popen([sys.executable, "-m", _WINDOW_MODULE], cwd=PROJECT, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=errors)
 
 
 def close_window(title: str) -> None:
