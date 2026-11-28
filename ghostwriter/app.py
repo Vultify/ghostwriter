@@ -14,13 +14,13 @@ from logging.handlers import RotatingFileHandler
 
 import numpy as np
 
-from ghostwriter import __version__, app_icons, models, sounds, startup, updates
+from ghostwriter import __version__, app_icons, models, sounds, startup, updates, user_files
 from ghostwriter.audio import SAMPLE_RATE, wav_bytes
 from ghostwriter.dictionary import DICTIONARY_PATH, DictionaryFile
 from ghostwriter.history import History
 from ghostwriter.indicator import Indicator
 from ghostwriter.other_sounds import OtherSounds
-from ghostwriter.paths import LOG_PATH, RECORDINGS_DIR
+from ghostwriter.paths import LOG_PATH, RECORDINGS_DIR, USER_DIR
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import Settings
 from ghostwriter.speech import SpeechEngine, nvidia_available
@@ -248,7 +248,7 @@ class Dictation:
 
     def _type_out(self, audio: np.ndarray) -> None:
         if self.keep_recordings:
-            RECORDINGS_DIR.mkdir(exist_ok=True)
+            RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
             (RECORDINGS_DIR / f"{datetime.now():%Y-%m-%d %H-%M-%S}.wav").write_bytes(wav_bytes(audio))
         dictionary = self.dictionary.current()
         started = time.perf_counter()
@@ -309,8 +309,13 @@ class StatusDisplay:
 
 
 def main() -> None:
+    claimed = claim_single_instance()
+    # Only the copy that runs moves my files, and before its log opens in their new folder.
+    moved = user_files.move_into_place() if claimed else []
     _set_up_logging()
-    if not claim_single_instance():
+    if moved:
+        log.info("Moved %s into %s", ", ".join(moved), USER_DIR)
+    if not claimed:
         open_window()  # starting it again, like from the Start menu, just opens the window
         return
     try:
@@ -462,7 +467,7 @@ def claim_single_instance(name: str = INSTANCE_NAME) -> bool:
 
 def _set_up_logging() -> None:
     """Log to logs/ghostwriter.log, and to the terminal too when there is one."""
-    LOG_PATH.parent.mkdir(exist_ok=True)
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     handlers: list[logging.Handler] = [RotatingFileHandler(LOG_PATH, maxBytes=1_000_000, backupCount=2, encoding="utf-8")]
     if sys.stderr is None:
         # Started with no terminal: give libraries that print progress (like the model download) somewhere to write.

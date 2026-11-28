@@ -34,7 +34,7 @@ def remember(name: str, app, folder: Path = APP_ICONS_DIR) -> None:
     try:
         png = paster.app_icon(app)
         if png:
-            folder.mkdir(exist_ok=True)
+            folder.mkdir(parents=True, exist_ok=True)
             path.write_bytes(png)
             return
     except Exception:

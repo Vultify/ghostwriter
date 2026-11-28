@@ -16,7 +16,8 @@ from ghostwriter.audio import loudness
 from ghostwriter.dictionary import AddedDates, DictionaryFile, entry_key, fix_line
 from ghostwriter.history import FILTER_APPS, MENU_APPS, PAGE_SIZE, History
 from ghostwriter.paths import (APP_ICONS_DIR, DICTIONARY_DATES_PATH, DICTIONARY_PATH, HISTORY_PATH, ICON_PATH,
-                               LOG_PATH, OWN_APP, PROJECT, SETTINGS_PATH, STARTUP_PATH, UI_DIR, WEB_DATA_DIR, WINDOW_LOG_PATH)
+                               LOG_PATH, OWN_APP, SETTINGS_PATH, STARTUP_PATH, UI_DIR, USER_DIR, WEB_DATA_DIR,
+                               WINDOW_LOG_PATH)
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import HANDS_FREE_MINUTES, HOTKEYS, OTHER_SOUNDS, Settings
 from ghostwriter.system import app_window, desktop, hotkey, processes, shortcuts
@@ -231,7 +232,7 @@ class Api:
         desktop.open_path(LOG_PATH if LOG_PATH.exists() else LOG_PATH.parent)
 
     def open_folder(self) -> None:
-        desktop.open_path(PROJECT)
+        desktop.open_path(USER_DIR)  # where my files are
 
     def open_dictionary_file(self) -> None:
         self._dictionary.current()  # makes sure the file exists first
@@ -330,7 +331,7 @@ def close_window() -> None:
 
 
 def main() -> None:
-    WINDOW_LOG_PATH.parent.mkdir(exist_ok=True)
+    WINDOW_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=WINDOW_LOG_PATH, level=logging.WARNING, encoding="utf-8",
                         format="%(asctime)s  %(name)s  %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
     if not desktop.claim_single_instance(INSTANCE_NAME):

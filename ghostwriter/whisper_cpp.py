@@ -133,7 +133,7 @@ class WhisperCpp:
                 "--port", str(self._port), "--request-path", self._path, "-l", "en", "-fa"]
         if self._device_index is not None:
             args += ["-dev", str(self._device_index)]
-        SERVER_LOG.parent.mkdir(exist_ok=True)
+        SERVER_LOG.parent.mkdir(parents=True, exist_ok=True)
         with open(SERVER_LOG, "w", encoding="utf-8") as output:
             self._server = self._children.start(args, stdin=subprocess.DEVNULL, stdout=output,
                                                 stderr=subprocess.STDOUT)

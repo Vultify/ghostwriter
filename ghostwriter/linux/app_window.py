@@ -74,7 +74,7 @@ def open_window() -> None:
                "stdout": subprocess.DEVNULL}
     # WebKit and GTK report their own crashes on stderr, outside Python's logging, so they go in the window's log.
     try:
-        WINDOW_LOG_PATH.parent.mkdir(exist_ok=True)
+        WINDOW_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
         too_big = WINDOW_LOG_PATH.exists() and WINDOW_LOG_PATH.stat().st_size > _LOG_LIMIT_BYTES
         errors = WINDOW_LOG_PATH.open("wb" if too_big else "ab")
     except OSError as error:
