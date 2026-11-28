@@ -19,7 +19,7 @@ from ghostwriter.audio import SAMPLE_RATE
 from ghostwriter.paths import PROJECT
 from ghostwriter.speech import SpeechEngine
 from ghostwriter.transcriber import gpu_available
-from ghostwriter.whisper_cpp import WhisperCpp, model_paths, pick_device
+from ghostwriter.whisper_cpp import PROCESSOR, WhisperCpp, model_paths, pick_device
 
 NVIDIA = "ggml_vulkan: {} = NVIDIA GeForce RTX 4090 (NVIDIA) | uma: 0 | fp16: 1 | warp size: 32"
 INTEL = "ggml_vulkan: {} = Intel(R) UHD Graphics 770 (Intel Corporation) | uma: 1 | fp16: 1 | warp size: 32"
@@ -87,15 +87,24 @@ def test_warming_up_runs_the_model_and_the_silence_detector(monkeypatch):
 
     def recording_post(self, fields, *rest):
         sent.append(fields["vad"])
-        return post(self, fields, *rest)
+        return {"error": "device lost"} if fields["vad"] == "false" and failing else post(self, fields, *rest)
 
     monkeypatch.setattr(WhisperCpp, "_post", recording_post)
     engine = WhisperCpp(*model_paths(models.WHISPER_CPP_COMPRESSED))
     try:
+        failing = False
         engine.warm_up()
+        assert sent == ["false", "true"]
+        failing = True  # graphics that can't run the model still let Ghostwriter start
+        sent.clear()
+        engine.warm_up()
+        assert sent == ["false", "true"]
+        engine.device = PROCESSOR  # nothing to warm up there, so no slow extra pass
+        sent.clear()
+        engine.warm_up()
+        assert sent == ["true"]
     finally:
         engine.close()
-    assert sorted(sent) == ["false", "true"]
 
 
 @needs_whisper_cpp

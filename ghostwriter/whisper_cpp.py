@@ -104,9 +104,14 @@ class WhisperCpp:
 
     def warm_up(self) -> None:
         """Run throwaway passes so the first real dictation doesn't pay the graphics card's or the silence detector's
-        startup cost. The detector drops this noise as silence, so the model gets its own pass without it."""
+        startup cost. The detector drops this noise as silence, so the model gets its own pass without it, on graphics
+        only: the processor has no startup cost to pay, just a slow pass."""
         noise = np.random.default_rng(0).normal(0, 0.01, SAMPLE_RATE).astype(np.float32)
-        self.transcribe(noise, skip_silence=False)
+        if self.device != PROCESSOR:
+            try:
+                self.transcribe(noise, skip_silence=False)
+            except WhisperCppError:  # the first dictation will say so if the graphics really can't run the model
+                log.warning("whisper.cpp's warm-up pass failed", exc_info=True)
         self.transcribe(noise)
 
     def interrupt(self) -> None:
