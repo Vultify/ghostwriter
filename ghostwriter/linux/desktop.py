@@ -25,6 +25,8 @@ _PREFER_LIGHT = 2  # the desktop portal's color-scheme: 0 is no preference, 1 pr
 _held_names: list[socket.socket] = []  # instance locks, held until the process exits
 _player_lock = threading.Lock()
 _playing: "_Playback | None" = None  # the last sound started
+_quitting = False  # set as Ghostwriter quits, after which no sound starts
+_EXIT_WAIT_SECONDS = 2
 
 
 def prepare() -> None:
@@ -81,6 +83,8 @@ def play_sound(path: Path, wait: bool = False) -> None:
     # One sound at a time, started and stopped by one thread at a time: the sound library crashes the whole program
     # when two threads stop and start sounds together, like quick clicks through the sound previews.
     with _player_lock:
+        if _quitting:
+            return  # a sound opened now would still be open when the sound library shuts down
         if _playing is not None:
             _playing.stop()
         _playing = playback = _Playback(samples, rate)
@@ -130,11 +134,19 @@ class _Playback:
 
 
 def _stop_sound_at_exit() -> None:
-    """Close a sound still playing as Ghostwriter quits. Left open, the sound library's own shutdown closes it, and
-    that crashes inside PipeWire's sound plugin (about one quit in ten while a sound played)."""
-    with _player_lock:
+    """Close a sound still playing as Ghostwriter quits, and start no more. Left open, it's closed by PortAudio's own
+    shutdown (Pa_Terminate, from the sound library's exit handler), and that crashes inside PipeWire's sound plugin
+    about one quit in ten."""
+    global _quitting
+    # A sound stuck starting or stopping holds the lock; quitting goes on without waiting for it forever.
+    if not _player_lock.acquire(timeout=_EXIT_WAIT_SECONDS):
+        return
+    try:
+        _quitting = True
         if _playing is not None:
             _playing.stop()
+    finally:
+        _player_lock.release()
 
 
 atexit.register(_stop_sound_at_exit)  # registered after the sound library's own, so it runs first

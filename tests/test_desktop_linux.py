@@ -146,7 +146,31 @@ def test_quitting_while_a_sound_plays_closes_it_before_the_sound_library_shuts_d
          str(sound)],
         cwd=PROJECT, capture_output=True, text=True, timeout=60,
     )
-    assert program.stdout.strip() == "closed", program.stderr[-2000:]
+    assert program.stdout.strip() == "closed", f"the shutdown wasn't seen closing it: {program.stderr[-2000:]}"
+    assert program.returncode == 0, program.stderr[-2000:]
+
+
+def test_no_sound_starts_once_ghostwriter_is_quitting(tmp_path, monkeypatch):
+    """Like the stop sound of a dictation ending as Ghostwriter quits: it would still be open at shutdown."""
+    monkeypatch.setattr(desktop, "_quitting", False)
+    monkeypatch.setattr(desktop, "_playing", None)
+    started = []
+    monkeypatch.setattr(desktop, "_Playback", lambda samples, rate: started.append(rate))
+    desktop._stop_sound_at_exit()
+    desktop.play_sound(_silent_wav(tmp_path))
+    assert started == [] and desktop._playing is None
+
+
+def test_quitting_never_waits_forever_on_a_stuck_sound(monkeypatch):
+    monkeypatch.setattr(desktop, "_quitting", False)
+    monkeypatch.setattr(desktop, "_EXIT_WAIT_SECONDS", 0.1)
+    desktop._player_lock.acquire()  # a sound stuck starting on another thread
+    try:
+        started = time.monotonic()
+        desktop._stop_sound_at_exit()
+        assert time.monotonic() - started < 1
+    finally:
+        desktop._player_lock.release()
 
 
 def test_sounds_started_from_many_threads_at_once_never_crash(tmp_path):

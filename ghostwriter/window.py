@@ -361,6 +361,10 @@ def main() -> None:
     except Exception:
         log.exception("The app window couldn't start")
         desktop.show_error(app_window.MISSING_ENGINE_MESSAGE)
+    finally:
+        # A window closed by the desktop's own frame never calls Api.close, and a mic left open at exit is torn down
+        # by the sound library's shutdown, which can crash.
+        api.stop_mic_test()
 
 
 if __name__ == "__main__":
