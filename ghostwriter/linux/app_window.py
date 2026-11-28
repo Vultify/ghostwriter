@@ -25,6 +25,7 @@ MISSING_ENGINE_MESSAGE = (
 )
 _WINDOW_MODULE = "ghostwriter.window"
 _NVIDIA_DRIVER = Path("/proc/driver/nvidia/version")  # there while NVIDIA's own driver runs the graphics card
+_LOG_LIMIT_BYTES = 1_000_000  # past this, the window's log starts over at the next launch
 WIDTH, HEIGHT = 1360, 920  # the window's size, as on Windows
 MIN_WIDTH, MIN_HEIGHT = 940, 640  # the smallest the page fits in, as window.py tells GTK
 SCREEN_MARGIN = 40  # kept free around a floating window on a screen too small for the full size
@@ -52,15 +53,14 @@ log = logging.getLogger("ghostwriter")
 GLib.set_prgname(APP_ID)
 
 
-
-def avoid_nvidia_crash(environ=os.environ, driver: Path = _NVIDIA_DRIVER) -> None:
-    """WebKitGTK's DMA-BUF drawing makes NVIDIA's driver end the window on Wayland ("Error 71 (Protocol error)")
-    before it shows, so on NVIDIA it draws the older way. Never over the user's own choice."""
-    if driver.exists():
-        environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
-
-
-avoid_nvidia_crash()  # before WebKit starts, which reads it once
+def window_environment(environ: dict[str, str], driver: Path = _NVIDIA_DRIVER) -> dict[str, str]:
+    """The window's environment. WebKitGTK's DMA-BUF drawing makes NVIDIA's driver end the window on Wayland
+    ("Error 71 (Protocol error)") before it shows, so there it draws the older way, unless the user chose otherwise.
+    Only the window gets this, not the apps the tray starts."""
+    environment = dict(environ)
+    if environment.get("WAYLAND_DISPLAY") and driver.exists():
+        environment.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+    return environment
 
 
 def open_window() -> None:
@@ -69,11 +69,20 @@ def open_window() -> None:
     # the open window's size.
     if hyprland.running() and not _window_processes():
         _float_on_hyprland()
+    command = [sys.executable, "-m", _WINDOW_MODULE]
+    options = {"cwd": PROJECT, "start_new_session": True, "env": window_environment(os.environ),
+               "stdout": subprocess.DEVNULL}
     # WebKit and GTK report their own crashes on stderr, outside Python's logging, so they go in the window's log.
-    WINDOW_LOG_PATH.parent.mkdir(exist_ok=True)
-    with WINDOW_LOG_PATH.open("ab") as errors:
-        subprocess.Popen([sys.executable, "-m", _WINDOW_MODULE], cwd=PROJECT, start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=errors)
+    try:
+        WINDOW_LOG_PATH.parent.mkdir(exist_ok=True)
+        too_big = WINDOW_LOG_PATH.exists() and WINDOW_LOG_PATH.stat().st_size > _LOG_LIMIT_BYTES
+        errors = WINDOW_LOG_PATH.open("wb" if too_big else "ab")
+    except OSError as error:
+        log.warning("The window's crash messages won't be logged: %s", error)
+        subprocess.Popen(command, stderr=subprocess.DEVNULL, **options)
+        return
+    with errors:
+        subprocess.Popen(command, stderr=errors, **options)
 
 
 def close_window(title: str) -> None:

@@ -55,27 +55,47 @@ def test_the_window_starts_as_its_own_program_with_its_crashes_in_its_log(monkey
     assert options["stderr"].name == str(tmp_path / "logs" / "window.log")
 
 
-def test_on_nvidia_webkit_draws_without_dma_buf_unless_told_otherwise(tmp_path):
+def test_on_nvidia_under_wayland_webkit_draws_without_dma_buf_unless_told_otherwise(tmp_path):
     driver = tmp_path / "version"
-    environ = {}
-    app_window.avoid_nvidia_crash(environ, driver)
-    assert environ == {}  # other graphics keep the faster way
+    wayland = {"WAYLAND_DISPLAY": "wayland-1"}
+    assert app_window.window_environment(wayland, driver) == wayland  # other graphics keep the faster way
     driver.write_text("NVRM version: 615.78.08")
-    app_window.avoid_nvidia_crash(environ, driver)
-    assert environ == {"WEBKIT_DISABLE_DMABUF_RENDERER": "1"}
-    environ = {"WEBKIT_DISABLE_DMABUF_RENDERER": "0"}
-    app_window.avoid_nvidia_crash(environ, driver)
-    assert environ == {"WEBKIT_DISABLE_DMABUF_RENDERER": "0"}
+    assert app_window.window_environment(wayland, driver) == {**wayland, "WEBKIT_DISABLE_DMABUF_RENDERER": "1"}
+    assert app_window.window_environment({}, driver) == {}  # X11 sessions don't have the problem
+    chosen = {**wayland, "WEBKIT_DISABLE_DMABUF_RENDERER": "0"}
+    assert app_window.window_environment(chosen, driver) == chosen
+    assert "WEBKIT_DISABLE_DMABUF_RENDERER" not in wayland  # the tray's own environment stays as it was
+
+
+def test_the_window_still_starts_when_its_log_cant_be_written_and_a_full_log_starts_over(monkeypatch, tmp_path):
+    started = []
+    monkeypatch.setattr(app_window.hyprland, "running", lambda: False)
+    monkeypatch.setattr(app_window.subprocess, "Popen", lambda args, **options: started.append(options))
+    blocked = tmp_path / "a file, not a folder"
+    blocked.write_text("")
+    monkeypatch.setattr(app_window, "WINDOW_LOG_PATH", blocked / "window.log")
+    app_window.open_window()
+    assert started[-1]["stderr"] == app_window.subprocess.DEVNULL
+    full = tmp_path / "window.log"
+    full.write_bytes(b"x" * (app_window._LOG_LIMIT_BYTES + 1))
+    monkeypatch.setattr(app_window, "WINDOW_LOG_PATH", full)
+    app_window.open_window()
+    assert full.stat().st_size == 0
 
 
 @pytest.mark.skipif(not hyprland.running(), reason="checks the window on Hyprland")
-def test_the_real_window_opens_and_closes():
+def test_the_real_window_opens_and_stays_open(monkeypatch, tmp_path):
     """The page really shows, which on NVIDIA needs WebKit's DMA-BUF drawing off."""
-    if app_window._window_processes():
-        pytest.skip("a Ghostwriter window is already open")
-    def showing():
-        return any(window["class"] == shortcuts.APP_ID for window in json.loads(hyprland.request("j/clients")))
+    def windows():
+        return [window for window in json.loads(hyprland.request("j/clients")) if window["class"] == shortcuts.APP_ID]
 
+    def showing():
+        ours = app_window._window_processes()
+        return bool(ours) and any(window["pid"] in ours for window in windows())
+
+    if windows():
+        pytest.skip("a Ghostwriter window is already open")
+    monkeypatch.setattr(app_window, "WINDOW_LOG_PATH", tmp_path / "window.log")
     app_window.open_window()
     try:
         for _ in range(100):
@@ -85,7 +105,7 @@ def test_the_real_window_opens_and_closes():
         else:
             pytest.fail("the window never showed")
         time.sleep(2)  # a window WebKit can't draw shows for a moment before it ends
-        assert showing() and app_window._window_processes()
+        assert showing(), (tmp_path / "window.log").read_text(errors="replace")
     finally:
         app_window.close_window(TITLE)
 
