@@ -39,6 +39,8 @@ The welcome screen says what it picked, for example "Picked Spirit for this PC."
 - **q8_0 on built-in graphics.** The Intel UHD 770 in my desktop already took about 4 s with q5_0, and q8 is bigger. Run `scripts/compare_engines.py` with q8_0 there. If it's too slow for the laptops Spirit is meant for, rethink Spirit (keep q5_0, or move the split) before building anything.
 - **Wisp's model.** Try `small`, `base`, and their `.en` versions on built-in graphics, and pick the best balance of speed and accuracy.
 - **Accuracy against what I actually said.** `compare_engines.py` compares engines with faster-whisper, which shows agreement, not accuracy. Hand-check the transcripts of a few of my saved recordings (in `recordings\`) and measure every tier against those.
+  - First run, 2026-11-28 on Omarchy with the RTX 4090: 11 clips of me reading test scripts (154 s, 332 words), with `compare_engines.py` now measuring against hand-checked transcripts. Full size, q8_0, and q5_0 made the exact same mistakes, and the only real one was "Claude" heard as "Cloud" (a dictionary word). small and small.en got that one right; their only slip was writing 784629 as "784 629". base was a little worse. Every model took 0.1 to 0.3 s per clip on the 4090.
+  - So far q8_0 buys nothing over q5_0, which would make Spirit simply q5_0, and small.en looks like a good Wisp. This was clear reading in a quiet room, though; check against a longer stretch of normal talking before deciding, and the speed on built-in graphics still decides the split.
 
 ## Settings page
 

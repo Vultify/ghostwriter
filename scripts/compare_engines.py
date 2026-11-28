@@ -83,8 +83,10 @@ def read_wav(path: Path) -> np.ndarray:
 
 
 def words(text: str) -> list[str]:
-    """Words to compare, ignoring case and punctuation, so "Okay." and "okay" count as the same word."""
-    return re.findall(r"[\w']+", text.lower())
+    """Words to compare, ignoring case, punctuation, and how a few things are written, so "Okay." and "okay",
+    "8.5%" and "8.5 percent", and "2:30 PM" and "2.30 p.m." count as the same."""
+    text = re.sub(r"\b([ap])\.m\.", r"\1m", text.lower()).replace("%", " percent")
+    return re.findall(r"[\w']+", text)
 
 
 def mistakes(said: str, heard: str) -> tuple[int, list[str]]:
