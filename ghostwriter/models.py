@@ -1,10 +1,11 @@
 """The two speech engines and where their models come from, kept light so the app window can ask without loading
 either engine.
 
-faster-whisper runs on NVIDIA cards through CUDA. whisper.cpp runs on any graphics card through Vulkan (AMD, Intel,
-and NVIDIA too), so it's what PCs without an NVIDIA card use.
+faster-whisper runs on NVIDIA cards through CUDA, on Windows only. whisper.cpp runs on any graphics card through
+Vulkan (AMD, Intel, and NVIDIA too), so it's what every other PC uses, Linux included.
 """
 
+import sys
 from collections.abc import Callable
 
 from huggingface_hub import snapshot_download, try_to_load_from_cache
@@ -17,7 +18,9 @@ DownloadProgress = Callable[[int, int], None]  # bytes downloaded so far, and th
 FASTER_WHISPER = "faster-whisper"
 WHISPER_CPP = "whisper.cpp"
 ENGINES = (FASTER_WHISPER, WHISPER_CPP)
-ENGINE_SETTINGS = ("auto", *ENGINES)  # auto: faster-whisper on NVIDIA cards, whisper.cpp everywhere else
+ENGINE_SETTINGS = ("auto", *ENGINES)  # auto: faster-whisper on Windows NVIDIA cards, whisper.cpp everywhere else
+# Only Windows installs ship the CUDA libraries faster-whisper needs; Linux runs whisper.cpp on every card.
+FASTER_WHISPER_SYSTEM = sys.platform == "win32"
 
 # Whisper large-v3-turbo in each engine's format. whisper.cpp comes full size and compressed (q5_0).
 FASTER_WHISPER_REPO = "mobiuslabsgmbh/faster-whisper-large-v3-turbo"

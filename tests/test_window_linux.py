@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 
+from ghostwriter import models
 from ghostwriter.linux import app_window, desktop, shortcuts
 from ghostwriter.window import TITLE, Api
 
@@ -20,6 +21,15 @@ def test_the_page_lets_the_desktop_draw_the_frame_and_names_the_system(tmp_path)
     state = _api(tmp_path).state()
     assert state["ownFrame"] is False
     assert state["system"] == desktop.NAME and state["appMenu"] == desktop.APP_MENU
+
+
+def test_settings_shows_whisper_cpp_on_an_nvidia_card_before_the_tray_app_answers(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "whisper_cpp_installed", lambda: True)
+    api = _api(tmp_path)
+    monkeypatch.setattr(api, "_nvidia_name", lambda: "NVIDIA GeForce RTX 4090")
+    state = api.state()
+    assert (state["engines"], state["engine"]) == (["whisper.cpp"], "whisper.cpp")
+    assert state["modelSize"] == "0.6 GB"
 
 
 def test_the_start_at_login_switch_adds_and_removes_the_autostart_entry(tmp_path):

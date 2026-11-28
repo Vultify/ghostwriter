@@ -274,13 +274,13 @@ class Api:
 
     def _has_nvidia(self, status: dict) -> bool:
         """Whether the tray app runs faster-whisper on an NVIDIA card. Its own answer is in startup.json; before
-        it has written one, a card nvidia-smi can see is the best guess."""
+        it has written one, a card nvidia-smi can see on Windows is the best guess."""
         has_nvidia = status.get("has_nvidia")
         if isinstance(has_nvidia, bool):
             self._tray_has_nvidia = has_nvidia
         if self._tray_has_nvidia is not None:
             return self._tray_has_nvidia
-        return self._nvidia_name() is not None
+        return models.FASTER_WHISPER_SYSTEM and self._nvidia_name() is not None
 
     def _nvidia_name(self) -> str | None:
         """The NVIDIA card's name, or None on a PC without one."""

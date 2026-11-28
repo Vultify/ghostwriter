@@ -1,4 +1,5 @@
-"""The speech engine Ghostwriter dictates with: faster-whisper on NVIDIA cards, or whisper.cpp on any graphics card.
+"""The speech engine Ghostwriter dictates with: faster-whisper on Windows NVIDIA cards, or whisper.cpp on any
+graphics card.
 
 Settings can switch engines while Ghostwriter runs. The new one loads in the background while the old one keeps
 working, so dictation never stops, and startup.json keeps the app window up to date on the download.

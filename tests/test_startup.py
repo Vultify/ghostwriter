@@ -14,8 +14,8 @@ from ghostwriter.speech import _download_reporter, nvidia_available
 from ghostwriter.transcriber import gpu_available, model_path
 from ghostwriter.whisper_cpp import PROCESSOR
 
-# These two check the NVIDIA PC Ghostwriter was built on; PCs without an NVIDIA card use whisper.cpp instead.
-needs_nvidia = pytest.mark.skipif(not gpu_available(), reason="faster-whisper only runs on Windows PCs with an NVIDIA card")
+# These two check the Windows NVIDIA PC Ghostwriter was built on; every other PC uses whisper.cpp instead.
+needs_nvidia = pytest.mark.skipif(not gpu_available(), reason="faster-whisper only runs on Windows NVIDIA PCs")
 
 
 @needs_nvidia
@@ -29,7 +29,10 @@ def test_this_pc_already_has_the_speech_model():
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows PCs with an NVIDIA card use faster-whisper")
-def test_linux_dictates_with_whisper_cpp_even_with_faster_whisper_installed():
+def test_linux_dictates_with_whisper_cpp_even_on_an_nvidia_card(monkeypatch):
+    import ctranslate2
+    monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 1)
+    assert not nvidia_available()
     assert models.resolve("auto", nvidia_available()) == models.WHISPER_CPP
 
 

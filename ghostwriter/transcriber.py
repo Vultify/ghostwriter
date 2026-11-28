@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from ghostwriter.audio import SAMPLE_RATE
-from ghostwriter.models import FASTER_WHISPER_FILES, FASTER_WHISPER_REPO, DownloadProgress, fetch
+from ghostwriter.models import FASTER_WHISPER_FILES, FASTER_WHISPER_REPO, FASTER_WHISPER_SYSTEM, DownloadProgress, fetch
 
 # Whisper follows only its single best guess; weighing 5 was 20% slower and gave the same text in testing.
 BEAM_SIZE = 1
@@ -36,8 +36,8 @@ from faster_whisper import WhisperModel  # noqa: E402
 
 def gpu_available() -> bool:
     """Whether there's an NVIDIA GPU that faster-whisper can run on."""
-    if sys.platform != "win32":
-        return False  # only Windows installs ship the CUDA libraries; Linux runs whisper.cpp on every card
+    if not FASTER_WHISPER_SYSTEM:
+        return False
     try:
         return ctranslate2.get_cuda_device_count() > 0
     except Exception:
