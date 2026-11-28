@@ -123,6 +123,32 @@ def test_a_sound_lets_go_of_the_speaker_when_it_ends(tmp_path):
     assert playback.stream.closed
 
 
+def test_quitting_while_a_sound_plays_closes_it_before_the_sound_library_shuts_down(tmp_path):
+    """Left to the sound library's own shutdown, an open sound crashed inside PipeWire's plugin about one quit in
+    ten, so Ghostwriter's exit handler must close it first. The shutdown is watched as it begins."""
+    _needs_a_speaker()
+    sound = tmp_path / "long.wav"
+    with wave.open(str(sound), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(44100)
+        file.writeframes(bytes(2 * 44100 * 5))  # still playing when the program ends
+    program = subprocess.run(
+        [sys.executable, "-c",
+         "import sys; from pathlib import Path; import sounddevice; from ghostwriter.linux import desktop\n"
+         "terminate = sounddevice._terminate\n"
+         "def watched():\n"
+         "    print('closed' if desktop._playing.stream.closed else 'open', flush=True)\n"
+         "    sounddevice._terminate = terminate\n"
+         "    terminate()\n"
+         "sounddevice._terminate = watched\n"
+         "desktop.play_sound(Path(sys.argv[1]))",
+         str(sound)],
+        cwd=PROJECT, capture_output=True, text=True, timeout=60,
+    )
+    assert program.stdout.strip() == "closed", program.stderr[-2000:]
+
+
 def test_sounds_started_from_many_threads_at_once_never_crash(tmp_path):
     """Quick clicks through the sound previews once crashed the app window: two threads stopped and started sounds
     at the same moment. Played through the real speaker, as silence."""

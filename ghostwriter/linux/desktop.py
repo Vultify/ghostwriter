@@ -1,6 +1,7 @@
 """Small Linux services the rest of Ghostwriter uses: opening files, message boxes, one copy at a time, the light
 or dark theme, and playing sounds."""
 
+import atexit
 import functools
 import os
 import signal
@@ -126,6 +127,17 @@ class _Playback:
         self.position += frames
         if len(chunk) < frames:
             raise sd.CallbackStop
+
+
+def _stop_sound_at_exit() -> None:
+    """Close a sound still playing as Ghostwriter quits. Left open, the sound library's own shutdown closes it, and
+    that crashes inside PipeWire's sound plugin (about one quit in ten while a sound played)."""
+    with _player_lock:
+        if _playing is not None:
+            _playing.stop()
+
+
+atexit.register(_stop_sound_at_exit)  # registered after the sound library's own, so it runs first
 
 
 @functools.cache
