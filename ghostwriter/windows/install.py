@@ -7,6 +7,7 @@ from pathlib import Path
 from ghostwriter.windows.processes import NEW_CONSOLE
 
 INSTALL_COMMAND = "irm https://raw.githubusercontent.com/Vultify/ghostwriter/main/get.ps1 | iex"
+UPDATE_QUESTION = "Update now? Ghostwriter will close, update, and start again."
 
 
 def start_update(folder: Path) -> None:

@@ -183,7 +183,7 @@ Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Oma
 - [x] My files move out of the program folder on Linux, into `~/.local/share/ghostwriter` (settings, dictionary, history, logs, app icons), since a package's folder can't be written to. A copy run from a git checkout moves its files there once. Windows keeps them where they are
 - [x] A PKGBUILD for `ghostwriter-dictation`: Ghostwriter in `/opt/ghostwriter-dictation` with its own Python and the exact tested packages, whisper.cpp built with Vulkan, the launcher entry and icon, a `ghostwriter-dictation` command, and Omarchy's dictation commands. pacman installs the system packages it needs
 - [x] On first start, Ghostwriter adds its bar panel and its row in Omarchy's dictation menu (a package can't write into my home folder)
-- [ ] Check for updates on a package install points to Omarchy's Update instead of downloading over it
+- [x] Check for updates on a package install points to Omarchy's Update instead of downloading over it
 - [ ] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
 - [ ] Check the Windows build still works on my PC before release (the file move touches shared code)
 - [ ] Release 1.8.0 on GitHub, then publish the package to the AUR (my AUR account and SSH key), so `yay -S ghostwriter-dictation` installs it

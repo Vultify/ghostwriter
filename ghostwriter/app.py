@@ -455,11 +455,14 @@ def check_for_updates(tray: Tray) -> None:
     if not updates.is_newer(latest):
         tray.notify(f"You're up to date (version {__version__}).")
         return
-    question = (f"Ghostwriter {latest} is available (you have {__version__}).\n\n"
-                "Update now? Ghostwriter will close, update, and start again.")
+    question = f"Ghostwriter {latest} is available (you have {__version__}).\n\n{install.UPDATE_QUESTION}"
     if desktop.ask_yes_no(question):
         log.info("Updating to %s", latest)
-        updates.start_update()
+        try:
+            updates.start_update()
+        except Exception as error:
+            log.exception("Couldn't start the update")
+            tray.notify(f"Couldn't start the update: {error}")
 
 
 def _move_user_files() -> tuple[list[str], list[str], OSError | None]:

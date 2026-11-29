@@ -249,7 +249,10 @@ class Api:
         return {"status": "available" if updates.is_newer(latest) else "current", "latest": latest}
 
     def start_update(self) -> None:
-        updates.start_update()  # the installer closes this window too while it updates
+        try:
+            updates.start_update()  # the installer closes this window too while it updates
+        except Exception:
+            log.exception("Couldn't start the update")
 
     def minimize(self) -> None:
         self._window.minimize()
