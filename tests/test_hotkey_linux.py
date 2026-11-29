@@ -305,8 +305,13 @@ def test_the_package_owns_omarchys_keys_without_a_ghostwriter_command(omarchy, t
     assert omarchy_dictation.owns_keys()
 
 
-def test_a_picked_ghostwriter_that_isnt_installed_leaves_the_keys_to_ghostwriter(omarchy, monkeypatch):
+def test_a_picked_ghostwriter_that_isnt_installed_leaves_the_keys_to_ghostwriter(omarchy, monkeypatch, tmp_path):
     assert omarchy_dictation.owns_keys()
-    monkeypatch.setenv("PATH", "/usr/bin")  # Omarchy doesn't bind its keys without Ghostwriter's adapter
+    # Only Omarchy's own command, not Ghostwriter's adapter (which a real install puts in /usr/bin), and Omarchy
+    # doesn't bind its keys without it.
+    omarchy_only = tmp_path / "omarchy only"
+    omarchy_only.mkdir()
+    (omarchy_only / "omarchy-dictation").symlink_to(tmp_path / "bin" / "omarchy-dictation")
+    monkeypatch.setenv("PATH", str(omarchy_only))
     assert not omarchy_dictation.owns_keys()
     assert hotkey.desktop_keys() is None
