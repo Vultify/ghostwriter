@@ -5,13 +5,15 @@ Alt + Space runs `toggle`. Those run the chosen app's adapter, omarchy-dictation
 to the running Ghostwriter as a signal (or starts Ghostwriter in the bar if it isn't running). While Omarchy has
 Ghostwriter picked, the hotkey reader takes those signals instead of reading the keyboard itself.
 
-`python -m ghostwriter.linux.shortcuts` adds the three commands below and the menu row.
+`python -m ghostwriter.linux.shortcuts` adds the three commands below and the menu row, and the Arch package ships
+its own copies of them (package_files.py).
 """
 
 import os
 import shlex
 import shutil
 import signal
+import sys
 from pathlib import Path
 
 from ghostwriter.paths import PROJECT
@@ -60,18 +62,23 @@ def keys(uses_altgr: bool) -> dict[str, str | None]:
     return {"desktop": "Omarchy", "hold": None if uses_altgr else HOLD_KEY, "toggle": TOGGLE_KEY, "change": MENU_PLACE}
 
 
+def command_files(launcher: str, project: Path, python: Path) -> dict[str, str]:
+    """The command that starts Ghostwriter, named launcher, plus Omarchy's adapter and installer, which start it by
+    that name. Each name maps to its file's text."""
+    signals = {f"{name}_signal": number.name.removeprefix("SIG") for name, number in SIGNALS.items()}
+    return {
+        launcher: _LAUNCHER.format(made_by=MADE_BY, project=shlex.quote(str(project)), python=shlex.quote(str(python))),
+        f"omarchy-dictation-{BACKEND}": _ADAPTER.format(made_by=MADE_BY, launcher=launcher, **signals),
+        f"omarchy-install-dictation-{BACKEND}": _INSTALLER.format(made_by=MADE_BY, launcher=launcher),
+    }
+
+
 def add_commands(folder: Path | None = None) -> list[Path]:
     """Add `ghostwriter`, Omarchy's adapter for it, and its installer, leaving alone any file by those names that
     Ghostwriter didn't make."""
     folder = folder or bin_folder()
-    commands = {
-        BACKEND: _LAUNCHER.format(made_by=MADE_BY, project=shlex.quote(str(PROJECT))),
-        f"omarchy-dictation-{BACKEND}": _ADAPTER.format(
-            made_by=MADE_BY, **{f"{name}_signal": number.name.removeprefix("SIG") for name, number in SIGNALS.items()}),
-        f"omarchy-install-dictation-{BACKEND}": _INSTALLER.format(made_by=MADE_BY),
-    }
     added = []
-    for name, text in commands.items():
+    for name, text in command_files(BACKEND, PROJECT, Path(sys.executable)).items():
         path = folder / name
         if path.exists() and MADE_BY not in path.read_text(encoding="utf-8", errors="replace"):
             continue
@@ -117,7 +124,7 @@ _LAUNCHER = """#!/bin/bash
 # Starts Ghostwriter: opens its window, or with --tray just the ghost in the bar.
 {made_by}
 cd -- {project} || exit 1
-exec .venv/bin/python -m ghostwriter "$@"
+exec {python} -m ghostwriter "$@"
 """
 
 _ADAPTER = """#!/bin/bash
@@ -159,9 +166,9 @@ fi
 mkdir -p "$state_folder"
 touch "$starting"
 if command -v uwsm-app >/dev/null; then
-  setsid -f uwsm-app -- ghostwriter --tray >/dev/null 2>&1
+  setsid -f uwsm-app -- {launcher} --tray >/dev/null 2>&1
 else
-  setsid -f ghostwriter --tray >/dev/null 2>&1
+  setsid -f {launcher} --tray >/dev/null 2>&1
 fi
 """
 
@@ -179,7 +186,7 @@ if ! pgrep -u "$UID" -f -- '-m ghostwriter( |$)' >/dev/null; then
   state_folder="${{XDG_STATE_HOME:-$HOME/.local/state}}/ghostwriter"
   mkdir -p "$state_folder"
   touch "$state_folder/starting"
-  setsid -f uwsm-app -- ghostwriter --tray >/dev/null 2>&1
+  setsid -f uwsm-app -- {launcher} --tray >/dev/null 2>&1
 fi
 omarchy-notification-send -g "Ghostwriter Dictation Ready" "$(omarchy-i18n dictation.hint)" -t 10000
 """

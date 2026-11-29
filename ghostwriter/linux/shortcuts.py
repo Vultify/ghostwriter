@@ -7,6 +7,7 @@ copy's Start at login entry, and leaves one that starts another copy alone. On O
 command and makes Ghostwriter one of the dictation apps in Omarchy's menu (see omarchy_dictation.py)."""
 
 import os
+import sys
 from pathlib import Path
 
 from gi.repository import GLib
@@ -17,7 +18,7 @@ from ghostwriter.paths import ICON_PATH, PROJECT
 
 APP_ID = "io.github.vultify.Ghostwriter"  # also the window's app id, so desktops match the window to its entry
 ENTRY_NAME = f"{APP_ID}.desktop"
-PYTHON = PROJECT / ".venv" / "bin" / "python"
+PYTHON = Path(sys.executable)  # the copy's own Python: its .venv in a git checkout, the bundled one in the package
 LOGIN_ARGUMENTS = ["--tray"]  # at login, just the ghost in the bar, no window
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
@@ -27,7 +28,6 @@ Name=Ghostwriter
 GenericName=Dictation
 Comment=Hold a key, talk, and the text lands where you're typing
 Exec={exec}
-Path={path}
 Icon={icon}
 Terminal=false
 StartupNotify=false
@@ -51,7 +51,7 @@ def autostart_folder() -> Path:
 
 def make_launcher_entry(folder: Path | None = None, icons: Path | None = None) -> Path:
     """Add Ghostwriter to the app launcher, with its icon at every size launchers and bars ask for."""
-    _save_icons(icons or icons_folder())
+    save_icons(icons or icons_folder())
     return _write_entry((folder or applications_folder()) / ENTRY_NAME, [])
 
 
@@ -75,18 +75,22 @@ def set_start_at_login(on: bool, folder: Path | None = None) -> None:
         path.unlink(missing_ok=True)
 
 
+def entry_text(command: list[str], folder: Path | None = None) -> str:
+    """A launcher entry that runs command, from folder if given."""
+    text = _ENTRY.format(exec=_escape(" ".join(_exec_argument(part) for part in command)), icon=APP_ID)
+    return text + (f"Path={_escape(str(folder))}\n" if folder else "")
+
+
 def _write_entry(path: Path, arguments: list[str]) -> Path:
-    command = [str(PYTHON), "-m", "ghostwriter", *arguments]
     path.parent.mkdir(parents=True, exist_ok=True)
     # Written beside it and swapped in, so a crash mid-write never leaves a broken entry behind.
     draft = path.with_name(path.name + ".new")
-    draft.write_text(_ENTRY.format(exec=_escape(" ".join(_exec_argument(part) for part in command)),
-                                   path=_escape(str(PROJECT)), icon=APP_ID), encoding="utf-8")
+    draft.write_text(entry_text([str(PYTHON), "-m", "ghostwriter", *arguments], PROJECT), encoding="utf-8")
     draft.replace(path)
     return path
 
 
-def _save_icons(folder: Path) -> None:
+def save_icons(folder: Path) -> None:
     from PIL import Image
 
     with Image.open(ICON_PATH) as icon:

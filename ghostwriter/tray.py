@@ -1,6 +1,7 @@
 """The system tray icon: a little ghost by the clock that turns red while listening, with Ghostwriter's settings menu."""
 
 import os
+import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -122,6 +123,7 @@ class Tray:
             "pid": os.getpid(),
             "state": state,
             "project": str(PROJECT),
+            "python": sys.executable,  # what the panel starts Ghostwriter with
             "settings": str(self.settings.path),
             "hotkeys": list(HOTKEYS),
             "microphones": list(self._microphones),

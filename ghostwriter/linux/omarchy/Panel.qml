@@ -77,7 +77,7 @@ Panel {
   // Run Ghostwriter from its own folder: a second copy just opens the app window of the one already running.
   function launch(trayOnly) {
     if (project.charAt(0) !== "/") return
-    var argv = ["env", "-C", project, project + "/.venv/bin/python", "-m", "ghostwriter"]
+    var argv = ["env", "-C", project, String(status.python || project + "/.venv/bin/python"), "-m", "ghostwriter"]
     Util.execArgv(trayOnly ? argv.concat(["--tray"]) : argv)
     close()
   }

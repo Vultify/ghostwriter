@@ -10,15 +10,16 @@
 #
 # The source goes in .tools/, and the finished programs land in .whisper-cpp/. The archive it makes in .tools/ is what
 # the Linux installer downloads: upload it to the GitHub prerelease named whisper-cpp-<version>.
-# Set JOBS to build with fewer processor cores on a machine short on memory.
+# Set JOBS to build with fewer processor cores on a machine short on memory. The Arch package sets WHISPER_CPP_SOURCE
+# to the source it downloaded and checked, and WHISPER_CPP_OUTPUT to its own folder, and gets no release archive.
 
 set -euo pipefail
 
 version="${1:-v1.9.5}"
 project="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-source="$project/.tools/whisper.cpp-$version"
+source="${WHISPER_CPP_SOURCE:-$project/.tools/whisper.cpp-$version}"
 build="$source/build"
-output="$project/.whisper-cpp"
+output="${WHISPER_CPP_OUTPUT:-$project/.whisper-cpp}"
 
 if [[ ! -d "$source" ]]; then
     git clone --quiet --depth 1 --branch "$version" https://github.com/ggml-org/whisper.cpp "$source"
@@ -40,6 +41,9 @@ find "$build" \( -name 'libggml*.so*' -o -name 'libwhisper.so*' \) -exec cp -P {
 cp "$source/LICENSE" "$output/LICENSE.txt"
 printf '%s\n' "$version" > "$output/VERSION.txt"
 echo "Built whisper.cpp $version with Vulkan into $output"
+if [[ -n ${WHISPER_CPP_OUTPUT:-} ]]; then
+    exit 0
+fi
 
 # Ghostwriter only uses the server and the libraries it loads, so that's all that goes in the download.
 archive="$project/.tools/whisper-cpp-$version-vulkan-linux-x64.tar.gz"

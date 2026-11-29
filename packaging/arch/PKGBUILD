@@ -1,0 +1,63 @@
+# Maintainer: Vultify <vultify@yahoo.com>
+#
+# Ghostwriter for Omarchy. The AUR's copy of this file comes from packaging/arch/PKGBUILD in Ghostwriter's repo, and
+# scripts/build_package.sh builds it from a checkout to try before a release.
+
+pkgname=ghostwriter-dictation
+pkgver=1.8.0
+pkgrel=1
+pkgdesc="Ghostwriter: hold a key, talk, and the text lands where you're typing (local speech to text for Omarchy)"
+arch=('x86_64')
+url="https://github.com/Vultify/ghostwriter"
+license=('MIT')
+depends=(cairo gdk-pixbuf2 glib2 gtk3 gtk4 gtk4-layer-shell hyprland jq libpulse libxkbcommon portaudio
+         vulkan-driver vulkan-icd-loader webkit2gtk-4.1 wl-clipboard xdg-utils)
+makedepends=(cmake gcc pkgconf shaderc spirv-headers uv vulkan-headers)
+# Ghostwriter brings its own Python, already built; stripping or link-time optimizing it and whisper.cpp only risks
+# breaking them.
+options=(!strip !debug !lto)
+_python=3.11.17  # the exact Python Ghostwriter's tests ran on
+_whisper=1.9.5
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "whisper.cpp-$_whisper.tar.gz::https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v$_whisper.tar.gz")
+# The first is the release's own, filled in when its tag exists.
+sha256sums=('SKIP'
+            'ff1a9053feb509ff9d7729703355541ae9690073a6b1c40eb692c962e0dc1720')
+
+build() {
+  local source="$srcdir/ghostwriter-$pkgver"
+  export UV_CACHE_DIR="$srcdir/uv-cache" UV_PYTHON_INSTALL_DIR="$srcdir/uv-python" UV_PYTHON_INSTALL_BIN=0
+
+  # Its own Python, with the exact package versions the tests passed with, each checked against its checksum.
+  uv python install "$_python"
+  local python_home
+  python_home=$(dirname "$(dirname "$(uv python find --managed-python "$_python")")")
+  rm -rf "$srcdir/python"
+  mkdir "$srcdir/python"
+  cp -a "$python_home/." "$srcdir/python/"
+  uv pip sync --python "$srcdir/python/bin/python3" --break-system-packages --require-hashes \
+    "$source/requirements-linux.lock"
+
+  # The speech engine, built for every graphics card through Vulkan, with the same settings as a checkout's.
+  WHISPER_CPP_SOURCE="$srcdir/whisper.cpp-$_whisper" WHISPER_CPP_OUTPUT="$srcdir/whisper-cpp" \
+    bash "$source/scripts/build_whisper_cpp.sh" "v$_whisper"
+}
+
+package() {
+  local source="$srcdir/ghostwriter-$pkgver" app="$pkgdir/opt/$pkgname"
+  install -d "$app"
+  cp -a "$source/ghostwriter" "$source/dictionary.example.txt" "$app/"
+  cp -a "$srcdir/python" "$app/python"
+  cp -a "$srcdir/whisper-cpp" "$app/.whisper-cpp"
+  rm "$app/.whisper-cpp/whisper-cli"  # only the server is used
+
+  # Compiled now, since Python can't save compiled files in a folder only the system can write to. -s keeps the
+  # build folder out of the paths they record.
+  "$app/python/bin/python3" -m compileall -q -j 0 -s "$pkgdir" "$app/ghostwriter" \
+    "$app/python/lib/python3.11/site-packages"
+
+  # The command, Omarchy's dictation commands, the launcher entry, and the icons, pointing at where it installs.
+  (cd "$app" && ./python/bin/python3 -m ghostwriter.linux.package_files \
+    "$pkgdir" "/opt/$pkgname" "/opt/$pkgname/python/bin/python3")
+  install -Dm644 "$source/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
