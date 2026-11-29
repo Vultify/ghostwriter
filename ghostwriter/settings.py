@@ -1,4 +1,4 @@
-"""Ghostwriter's settings, changed from the tray menu or the app window and kept in settings.json in the project folder.
+"""Ghostwriter's settings, changed from the tray menu or the app window and kept in settings.json with my other files.
 
 The tray app, the app window, and Omarchy's panel all save to that file, each from its own copy, and none of them
 replaces it in one step (the panel's watch on the file would end). So a read can catch another program halfway

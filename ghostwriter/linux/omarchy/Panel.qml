@@ -24,7 +24,8 @@ Panel {
   property string foundProject: ""  // from where this plugin really lives, until Ghostwriter has run once
 
   readonly property string project: String(status.project || foundProject)
-  readonly property string settingsPath: String(status.settings || (project ? project + "/settings.json" : ""))
+  // Where Ghostwriter keeps settings.json until it says otherwise in status.json.
+  readonly property string settingsPath: String(status.settings || (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/ghostwriter/settings.json")
   readonly property string state: alive ? String(status.state || "") : "stopped"
   readonly property bool running: state !== "stopped"
   readonly property bool recording: state === "listening" || state === "locked"

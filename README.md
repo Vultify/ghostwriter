@@ -53,9 +53,9 @@ For longer stretches, **double tap the hotkey** to lock recording on and talk ha
 - **Settings:** hotkey, hands free and when it stops, microphone with a live test meter, speech model (and on PCs with an NVIDIA card, a choice of engine), light or dark theme (or follow Windows), six sound styles to pick from (or no sound), the listening pill on or off, how loud other sounds play while you talk (keep playing, 50%, 30%, 10%, or mute), start with Windows, saving history on or off, and buttons to open the log and the folder
 - **Check for updates** at the bottom of the sidebar
 
-The tray menu (right click the ghost) has the hotkey, mic, and sounds too, plus Quit. Changes apply right away and are saved to `settings.json`. The log is at `logs/ghostwriter.log`; it records how long each dictation took, never what you said.
+The tray menu (right click the ghost) has the hotkey, mic, and sounds too, plus Quit. Changes apply right away and are saved to `settings.json`. The log is at `logs/ghostwriter.log`; it records how long each dictation took, never what you said. These files, your dictionary, and your history live in the Ghostwriter folder on Windows, and in `~/.local/share/ghostwriter` on Linux.
 
-History is saved in `history.db` in the Ghostwriter folder and never leaves your PC. Turn it off in Settings to stop saving new dictations, and **Clear history** on the History page deletes everything saved so far.
+History is saved in `history.db` with your other files and never leaves your PC. Turn it off in Settings to stop saving new dictations, and **Clear history** on the History page deletes everything saved so far.
 
 The window uses Microsoft WebView2, which comes with Windows 11 and Microsoft Edge.
 

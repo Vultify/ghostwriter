@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import atexit
 import ctypes
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import tkinter as tk
@@ -13,6 +17,12 @@ from pathlib import Path
 
 import pytest
 import sounddevice
+
+# Settings, dictionary, history, and logs go in a throwaway folder, set before Ghostwriter's paths are read, so a test
+# run never touches my real files. Programs the tests start get it too.
+_USER_DIR = tempfile.mkdtemp(prefix="ghostwriter-tests-")
+os.environ["GHOSTWRITER_USER_DIR"] = _USER_DIR
+atexit.register(shutil.rmtree, _USER_DIR, ignore_errors=True)
 
 from ghostwriter.dictionary import DictionaryFile
 from ghostwriter.transcriber import Transcriber, gpu_available

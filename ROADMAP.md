@@ -125,7 +125,7 @@ Added 2026-11-12: music and videos get in the way of talking and thinking.
 - [x] Other apps fade to 10% of their own volume while Ghostwriter listens, and back after (Windows volume mixer, every speaker and headset)
 - [x] A choice in Settings: keep playing, 50%, 30%, 10% (the default), or mute
 - [x] Hands off an app whose volume I change mid dictation; volumes left down by a crash go back on the next start
-- [ ] Linux version (PipeWire)
+- Linux version: moved to Later for Linux
 - **Checkpoint:** I dictate over music and videos for a day
 
 ## Version 1.6.0 released 2026-11-16
@@ -138,7 +138,8 @@ Added 2026-11-17: my mockups for each page, to make the window more eye catching
 - [x] Dictionary: cards for adding words and fixes, a searchable, sortable table with dates, changing entries in place, import and export
 - [x] Settings: labeled cards with icons, larger controls, both columns ending together
 - [x] Brighter cards and a deeper green, read from the mockups; a larger window
-- [ ] Linux: check the pages there, and read app icons from launcher entries
+- [x] Linux: read app icons from launcher entries
+- [ ] Linux: check every page there
 
 ## Speech model tiers (Phantom, Spirit, Wisp)
 Planned 2026-11-18; the full plan is in [plans/model-tiers.md](plans/model-tiers.md). Three tiers named by how strong the PC is replace the engine picker, Ghostwriter picks one on its own, and whisper.cpp becomes the only engine.
@@ -165,7 +166,6 @@ Added 2026-11-03. Built on my Omarchy laptop (Intel UHD 600, too slow for Whispe
 - [x] whisper.cpp built for Linux with Vulkan (`scripts/build_whisper_cpp.sh`). It runs on my laptop, but the UHD 600 is too slow for Whisper: Linux resets the chip mid dictation, so speed waits for a stronger laptop
 - [x] Hold-to-talk hotkey by reading the keyboard directly (`/dev/input`, user in the `input` group). I tried Hyprland's global shortcuts first: they reported presses but never releases, and binding Right Alt there locked up my typing. Unlike on Windows, apps still see the key
 - [x] Paste: Hyprland presses Ctrl+V (Ctrl+Shift+V in terminals), and `wl-clipboard` saves and restores the clipboard, kept out of clipboard history. I tried `wtype` first, but its keys came out scrambled in older X11 apps like games and once left a key stuck. Only one clipboard format comes back, so formatted text returns as plain text
-- [ ] Paste on desktops other than Hyprland (GNOME, KDE), which need another way to press keys
 - [x] Knowing which app is in front for History (Hyprland's active window). The name comes from the app's launcher entry, web apps are matched by their address (WhatsApp, YouTube), and Steam games by their window title
 - [x] Tray ghost in the desktop's tray, talking to the bar directly over D-Bus, so a left click opens the menu (Omarchy's bar folds tray icons behind its arrow unless they're pinned). Message boxes, light and dark mode, the sounds, and one copy at a time work too, so Ghostwriter starts on Linux. The app window, pill, start at login, and updates are stand-ins until their own steps
 - [x] Ghostwriter panel for Omarchy's bar, built from Omarchy's own parts: the ghost turns red while listening, and a click opens a Dictation switch, switches for sounds, the pill, lowering other sounds, and history, and the hotkey. Right click opens the app. It replaces the tray icon on Omarchy (`scripts/install_omarchy_panel.sh`)
@@ -174,10 +174,29 @@ Added 2026-11-03. Built on my Omarchy laptop (Intel UHD 600, too slow for Whispe
 - [x] Listening pill as a Wayland overlay layer (`gtk4-layer-shell`), drawn by its own small program since GTK 4 can't share a process with GTK 3. It shows at the bottom center of the screen in use, never takes the keyboard, and lets clicks through. GNOME has no overlay layers, so there it doesn't show yet
 - [x] Start at login and an app launcher entry, as standard desktop entries: the launcher entry (with the ghost icon) puts Ghostwriter in Omarchy's app launcher and GNOME's and KDE's menus, and Start at login adds a copy to the autostart folder, which Omarchy, GNOME, and KDE all start when you log in. A git checkout adds its entry with `python -m ghostwriter.linux.shortcuts`
 - [x] Ghostwriter as Omarchy's dictation app, picked in Omarchy's menu (Setup > Defaults > Dictation): Omarchy's own keys (hold Right Alt, Alt + Space for hands free) reach Ghostwriter as signals through its adapter command, with no `input` group needed, and a press starts Ghostwriter in the bar when it isn't running
-- [ ] One-line install script for Linux (`get.sh`). On Omarchy it copies the panel into `~/.config/omarchy/plugins` on every install and update (a copy, not a link, so Omarchy loads it without warnings) and runs the bar setup. It also adds the launcher entry, and a `ghostwriter` command in `~/.local/bin` that starts it from any folder; the launcher and Start at login entries then run that command, so they no longer depend on the desktop honoring the entry's `Path=`
-- [ ] Check the Windows build still works on my PC before release
 - [x] Linux dictates with whisper.cpp on every graphics card, NVIDIA included (faster-whisper is Windows only)
-- **Checkpoint 13:** I dictate into apps for a day on Omarchy on my main PC
+- [x] The app window opens on NVIDIA under Wayland
+- **Checkpoint 13:** I dictate into apps for a day on Omarchy on my main PC, from the package below
+
+## Linux package (ghostwriter-dictation)
+Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Omarchy as a real Arch package, the way Omarchy's own dictation apps do (Superwhisper and Voxtype come from packages), so Omarchy's Update keeps it up to date. Everything people see stays named Ghostwriter; only the package needs its own name, since Arch's official repos already have a `ghostwriter` (a Markdown editor).
+- [ ] My files move out of the program folder on Linux, into `~/.local/share/ghostwriter` (settings, dictionary, history, logs, app icons), since a package's folder can't be written to. A copy run from a git checkout moves its files there once. Windows keeps them where they are
+- [ ] A PKGBUILD for `ghostwriter-dictation`: Ghostwriter in `/opt/ghostwriter-dictation` with its own Python and the exact tested packages, whisper.cpp built with Vulkan, the launcher entry and icon, a `ghostwriter-dictation` command, and Omarchy's dictation commands. pacman installs the system packages it needs
+- [ ] On first start, Ghostwriter adds its bar panel and its row in Omarchy's dictation menu (a package can't write into my home folder)
+- [ ] Check for updates on a package install points to Omarchy's Update instead of downloading over it
+- [ ] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
+- [ ] Check the Windows build still works on my PC before release (the file move touches shared code)
+- [ ] Release 1.8.0 on GitHub, then publish the package to the AUR (my AUR account and SSH key), so `yay -S ghostwriter-dictation` installs it
+- **Checkpoint:** a fresh install with `yay -S ghostwriter-dictation` works, and Omarchy's Update brings it up to date
+
+## Version 1.8.0
+Linux on Omarchy: the Linux port (Phase 13) and the package.
+
+## Later for Linux
+- Offer Ghostwriter to Omarchy itself: `omarchy-install-dictation-ghostwriter` in their dictation list, and the package in their repo next to Superwhisper's
+- Lower other sounds while dictating (PipeWire)
+- Paste on desktops other than Hyprland (GNOME, KDE), which need another way to press keys (Linux is Omarchy only for now)
+- Transcribe while I talk, so NVIDIA's slow wake-up on Linux (about 0.2 s) is hidden
 
 ## Later
 - macOS (Apple chips only): needs a Mac to test on, and Apple's $99 a year developer program to avoid "unidentified developer" warnings. Shares the window, dictionary, history, sounds, and whisper.cpp (Metal); rebuilds the hotkey (Fn/Globe works on Mac), paste, pill, menu bar icon, start at login, installer, and permission prompts. Step one, doable on Windows: split the Windows-only code from the shared code (done in Phase 13).
