@@ -69,7 +69,7 @@ Jayson
 my sequel -> MySQL
 ```
 
-A plain line is a word to spell right. A line with `->` is a fix: what Whisper hears on the left (several versions split by commas), what you want on the right. Fixes ignore capital letters and work with or without spaces or hyphens.
+A plain line is a word to spell right. A line with `->` is a fix: what Whisper hears on the left (several versions split by commas), what you want on the right. Fixes ignore capital letters and work with or without spaces, hyphens, or commas between the words.
 
 ## Tests
 

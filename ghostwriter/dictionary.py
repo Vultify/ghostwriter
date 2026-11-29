@@ -54,9 +54,10 @@ class Dictionary:
 
 
 def _loose_pattern(phrase: str) -> re.Pattern[str]:
-    """Match a phrase as whole words, ignoring case, and with or without spaces or hyphens between its words."""
+    """Match a phrase as whole words, ignoring case, and with or without spaces, hyphens, or commas between its words.
+    Whisper sometimes puts a comma inside a name ("Cloud, Code."), but never a period, which ends a sentence."""
     words = re.findall(r"\w+", phrase)
-    return re.compile(r"\b" + r"[\s-]*".join(map(re.escape, words)) + r"\b", re.IGNORECASE)
+    return re.compile(r"\b" + r"[\s,-]*".join(map(re.escape, words)) + r"\b", re.IGNORECASE)
 
 
 class DictionaryFile:

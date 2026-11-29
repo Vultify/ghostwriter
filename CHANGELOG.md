@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Omarchy, Ghostwriter can be the dictation app: pick it in Omarchy's menu under Setup > Defaults > Dictation. Omarchy's own dictation keys then run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free. They work without the `input` group, and if Ghostwriter isn't running, a press starts it in the bar. The tray menu, Omarchy's panel, and Settings show Omarchy's keys instead of the hotkey picker. `python -m ghostwriter.linux.shortcuts` adds Ghostwriter to that menu, along with a `ghostwriter` command.
 
 ### Changed
+- Dictionary fixes also match when Whisper puts a comma between the words, so `cloud code -> Claude Code` fixes "Cloud, Code." too. A period still ends the match, so a fix never joins two sentences.
 - On Linux, your settings, dictionary, history, and logs live in `~/.local/share/ghostwriter`, so Ghostwriter can be installed as a package. A copy that kept them in its own folder moves them there the first time it starts. Windows keeps them in the Ghostwriter folder.
 - On Linux, Ghostwriter always dictates with whisper.cpp, NVIDIA cards included, and Settings says so from the start. faster-whisper stays Windows only, since only Windows installs come with the CUDA libraries it needs.
 - On Linux, Settings and the welcome no longer claim the hotkey is hidden from the app in front, since only Windows hides it there.

@@ -27,9 +27,18 @@ def test_words_and_fixes_are_read_and_comments_skipped():
     assert dictionary.prompt == "Gloucester, C#, MySQL."
 
 
-@pytest.mark.parametrize("heard", ["my sequel", "My Sequel", "my-sequel", "mysequel", "my SQL", "My Sql"])
+@pytest.mark.parametrize("heard", ["my sequel", "My Sequel", "my-sequel", "mysequel", "my SQL", "My Sql",
+                                   "my, sequel", "My,Sequel"])
 def test_fixes_match_loosely(heard):
     assert Dictionary.parse(EXAMPLE).apply(f"I set up a {heard} database.") == "I set up a MySQL database."
+
+
+def test_a_fix_reaches_across_a_comma_but_not_into_the_next_sentence():
+    dictionary = Dictionary.parse("cloud code, clauded code -> Claude Code")
+    assert dictionary.apply("Cloud, Code.") == "Claude Code."
+    assert dictionary.apply("Clauded, code is open.") == "Claude Code is open."
+    text = "It's saved in the cloud. Code review comes next."
+    assert dictionary.apply(text) == text
 
 
 def test_fixes_leave_other_words_alone():
