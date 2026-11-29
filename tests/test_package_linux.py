@@ -1,9 +1,15 @@
 """The files the Arch package puts in the system folders, written with the paths it installs to."""
 
 import os
+import sys
 from pathlib import Path
 
-from ghostwriter.linux import package_files, shortcuts
+import pytest
+
+if sys.platform != "linux":  # skipped here rather than in conftest, so a Linux-only change stays out of shared files
+    pytest.skip("Linux only", allow_module_level=True)
+
+from ghostwriter.linux import package_files, shortcuts  # noqa: E402
 
 INSTALL = Path("/opt/ghostwriter-dictation")
 PYTHON = INSTALL / "python" / "bin" / "python3"
