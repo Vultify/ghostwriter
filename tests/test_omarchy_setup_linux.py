@@ -3,6 +3,7 @@ menu. Omarchy's commands are stand-ins that write down how they were called, so 
 
 import json
 import os
+import shutil
 import sys
 
 import pytest
@@ -15,7 +16,8 @@ from ghostwriter.linux import omarchy_dictation, omarchy_setup  # noqa: E402
 STAND_IN = """#!/bin/sh
 echo "$(basename "$0") $*" >> {calls}
 case "$*" in
-  "-q shell listPlugins") echo '[{{"id": "vultify.ghostwriter"}}]' ;;
+  "-q shell listPlugins") ;;  # quiet: the real shell prints nothing either
+  "shell listPlugins") echo '[{{"id": "vultify.ghostwriter", "enabled": false}}]' ;;
   "bar get omarchy.tray pinned") echo '["Ghostwriter", "LocalSend"]' ;;
   "bar get omarchy.tray hidden") echo '[]' ;;
 esac
@@ -113,3 +115,44 @@ def test_off_omarchy_nothing_is_set_up(omarchy, tmp_path, monkeypatch):
     source, calls = omarchy
     monkeypatch.setattr(omarchy_setup, "on_omarchy", lambda: False)
     assert not _set_up(tmp_path, source).exists() and calls() == []
+
+
+def test_a_panel_set_up_before_this_version_stays_where_it_was_put(omarchy, tmp_path):
+    source, calls = omarchy
+    panel = tmp_path / "plugins" / omarchy_setup.PLUGIN_ID
+    shutil.copytree(source, panel)
+    _answer(tmp_path, "omarchy-shell", '"enabled": false', '"enabled": true')
+    _set_up(tmp_path, source)
+    assert not any("plugin enable" in call or "bar set" in call for call in calls())
+    assert (tmp_path / "state" / "panel-shown").exists()
+
+
+def test_a_broken_link_is_replaced_with_the_packages_copy(omarchy, tmp_path):
+    source, _ = omarchy
+    panel = tmp_path / "plugins" / omarchy_setup.PLUGIN_ID
+    panel.parent.mkdir()
+    panel.symlink_to(tmp_path / "moved checkout", target_is_directory=True)
+    _set_up(tmp_path, source)
+    assert panel.is_dir() and not panel.is_symlink()
+
+
+def test_a_tray_that_cant_answer_keeps_its_pinned_icons(omarchy, tmp_path):
+    source, calls = omarchy
+    _answer(tmp_path, "omarchy", "hidden\") echo '[]'", "hidden\") exit 1")
+    _set_up(tmp_path, source)
+    assert not any("bar set" in call for call in calls())
+
+
+def test_a_broken_menu_file_still_lets_the_panel_in(omarchy, tmp_path):
+    source, _ = omarchy
+    omarchy_dictation.menu_path().parent.mkdir(parents=True)
+    omarchy_dictation.menu_path().write_text("// no braces at all\n")
+    assert _set_up(tmp_path, source).is_dir()
+
+
+def _answer(tmp_path, command, old, new):
+    """Change how one stand-in answers."""
+    stand_in = tmp_path / "bin" / command
+    text = stand_in.read_text()
+    assert old in text
+    stand_in.write_text(text.replace(old, new))
