@@ -57,6 +57,9 @@ package() {
   rm "$app/.whisper-cpp/whisper-cli"  # only the server is used
   # The helper commands pip installed name this build's Python, and Ghostwriter never runs them.
   find "$app/python/bin" -mindepth 1 ! -name 'python*' -delete
+  # Python's record of where it's installed still names where uv set it up.
+  sed -i "s#$srcdir/uv-python/cpython-$_python-[a-z0-9_-]*#/opt/$pkgname/python#g" \
+    "$app"/python/lib/python3.11/_sysconfigdata_*.py
 
   # The command, Omarchy's dictation commands, the launcher entry, and the icons, pointing at where it installs.
   export PYTHONDONTWRITEBYTECODE=1
