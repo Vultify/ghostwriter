@@ -9,7 +9,7 @@ import time
 import pytest
 
 from ghostwriter import models
-from ghostwriter.linux import app_window, desktop, hyprland, shortcuts
+from ghostwriter.linux import app_window, desktop, hyprland, shortcuts, volume
 from ghostwriter.window import TITLE, Api
 
 
@@ -58,12 +58,14 @@ def test_the_window_starts_as_its_own_program_with_its_crashes_in_its_log(monkey
 def test_on_nvidia_under_wayland_webkit_draws_without_dma_buf_unless_told_otherwise(tmp_path):
     driver = tmp_path / "version"
     wayland = {"WAYLAND_DISPLAY": "wayland-1"}
-    assert app_window.window_environment(wayland, driver) == wayland  # other graphics keep the faster way
+    named = dict([volume.OWN_SOUNDS_SETTING])  # its sounds are Ghostwriter's, whatever the graphics
+    assert app_window.window_environment(wayland, driver) == {**wayland, **named}  # other graphics keep the faster way
     driver.write_text("NVRM version: 615.78.08")
-    assert app_window.window_environment(wayland, driver) == {**wayland, "WEBKIT_DISABLE_DMABUF_RENDERER": "1"}
-    assert app_window.window_environment({}, driver) == {}  # X11 sessions don't have the problem
+    assert app_window.window_environment(wayland, driver) == {**wayland, **named,
+                                                              "WEBKIT_DISABLE_DMABUF_RENDERER": "1"}
+    assert app_window.window_environment({}, driver) == named  # X11 sessions don't have the problem
     chosen = {**wayland, "WEBKIT_DISABLE_DMABUF_RENDERER": "0"}
-    assert app_window.window_environment(chosen, driver) == chosen
+    assert app_window.window_environment(chosen, driver) == {**chosen, **named}
     assert "WEBKIT_DISABLE_DMABUF_RENDERER" not in wayland  # the tray's own environment stays as it was
 
 

@@ -19,9 +19,10 @@ LEVEL = 0.1
 class FakePulse:
     """pactl's sink inputs, kept in a dict: index -> (properties, channel values, paused)."""
 
-    def __init__(self, streams: dict[int, tuple[dict, list[int], bool]], clients: dict[int, int] = {}) -> None:
+    def __init__(self, streams: dict[int, tuple[dict, list[int], bool]], clients: dict[int, int] | None = None) -> None:
         self.streams = streams
-        self.clients = clients  # client number -> process id
+        self.clients = clients or {}  # client number -> process id
+        self.busy = False  # pactl fails without the sound having ended
 
     def __call__(self, *arguments: str) -> str:
         if arguments[-2:] == ("list", "clients"):
@@ -34,6 +35,8 @@ class FakePulse:
                                for index, (properties, channels, paused) in self.streams.items()])
         command, index, *values = arguments
         assert command == "set-sink-input-volume"
+        if self.busy:
+            raise OSError("Connection failure: Timeout")
         if int(index) not in self.streams:
             raise OSError("No such entity")
         properties, _, paused = self.streams[int(index)]
@@ -68,8 +71,10 @@ def test_an_apps_sounds_move_together_and_keep_their_balance(monkeypatch):
 
 def test_ghostwriters_own_sounds_are_left_out(monkeypatch):
     through_alsa = {"application.name": "PipeWire ALSA [python3.11]", "client": 40}  # names its program on its client
+    # Stream 3 is the app window's, another process, known by the name Ghostwriter gives its sounds.
     monkeypatch.setattr(volume, "_pactl", FakePulse({1: (_app("Ghostwriter", os.getpid()), [volume.NORMAL], False),
-                                                     2: (through_alsa, [volume.NORMAL], False)},
+                                                     2: (through_alsa, [volume.NORMAL], False),
+                                                     3: (_app(volume.OWN_SOUNDS, 4321), [volume.NORMAL], False)},
                                                     clients={40: os.getpid()}))
     assert volume.other_apps() == []
 
@@ -88,6 +93,32 @@ def test_an_app_whose_sounds_all_ended_counts_as_closed(monkeypatch):
         spotify.level = 1.0
 
 
+def test_a_tab_started_while_lowered_comes_back_up_with_the_rest(monkeypatch):
+    pulse = FakePulse({7: (_app("Brave"), [volume.NORMAL] * 2, False)})
+    monkeypatch.setattr(volume, "_pactl", pulse)
+    brave, = volume.other_apps()
+    brave.level = LEVEL
+    lowered = pulse.streams[7][1]
+    pulse.streams[8] = (_app("Brave"), list(lowered), False)  # PipeWire opens it at Brave's last volume
+    pulse.streams[9] = (_app("Brave"), [volume.NORMAL // 2] * 2, False)  # opened louder, so not by the lowering
+    assert brave.level == pytest.approx(LEVEL, abs=0.001)
+    brave.level = 1.0
+    assert pulse.streams[8][1] == [volume.NORMAL] * 2
+    assert pulse.streams[9][1] == [volume.NORMAL // 2] * 2
+
+
+def test_a_moment_pactl_fails_doesnt_lose_a_sound(monkeypatch):
+    pulse = FakePulse({7: (_app("Brave"), [volume.NORMAL] * 2, False)})
+    monkeypatch.setattr(volume, "_pactl", pulse)
+    brave, = volume.other_apps()
+    brave.level = LEVEL
+    pulse.busy = True
+    brave.level = 0.5  # this step is lost, but the sound stays Brave's
+    pulse.busy = False
+    brave.level = 1.0
+    assert pulse.streams[7][1] == [volume.NORMAL] * 2
+
+
 SILENT_PLAYER = ("import os, time, numpy, sounddevice; "
                  "stream = sounddevice.OutputStream(samplerate=48000, channels=2, "
                  "callback=lambda data, *_: data.fill(0)); stream.start(); print(os.getpid(), flush=True); "
@@ -97,7 +128,8 @@ SILENT_PLAYER = ("import os, time, numpy, sounddevice; "
 @needs_speakers
 def test_a_real_sound_goes_down_and_back(tmp_path):
     volume.prepare_thread()
-    player = subprocess.Popen([sys.executable, "-c", SILENT_PLAYER], stdout=subprocess.PIPE, text=True)
+    player = _silent_player("Ghostwriter test")  # its own name, so the volume PipeWire remembers is its alone
+    sounds = None
     try:
         process = int(player.stdout.readline())
         before = _levels(process, wait=5)
@@ -111,10 +143,17 @@ def test_a_real_sound_goes_down_and_back(tmp_path):
         sounds.close()
         after = _levels(process)
     finally:
+        if sounds:
+            sounds.close()  # puts it back even if a check above failed
         player.kill()
         player.wait()
     assert lowered == pytest.approx([level * LEVEL for level in before], abs=0.01)
     assert after == pytest.approx(before, abs=0.01)
+
+
+def _silent_player(name: str) -> subprocess.Popen:
+    environment = {**os.environ, "PIPEWIRE_ALSA": f'{{ application.name = "{name}" }}'}
+    return subprocess.Popen([sys.executable, "-c", SILENT_PLAYER], stdout=subprocess.PIPE, text=True, env=environment)
 
 
 def _levels(process: int, wait: float = 0.0) -> list[float]:
@@ -127,9 +166,19 @@ def _levels(process: int, wait: float = 0.0) -> list[float]:
 
 
 @needs_speakers
-def test_ghostwriters_own_real_sound_is_never_found():
+def test_ghostwriters_own_real_sounds_are_never_found():
+    """The tray's own, and the app window's, which is another program, by the name Ghostwriter gives them."""
     import sounddevice
 
-    with sounddevice.OutputStream(samplerate=48000, channels=2, callback=lambda data, *_: data.fill(0)):
-        time.sleep(0.5)  # long enough for PipeWire to list it
-        assert all(app.process != os.getpid() for app in volume.other_apps())
+    window = _silent_player(volume.OWN_SOUNDS)
+    try:
+        process = int(window.stdout.readline())
+        with sounddevice.OutputStream(samplerate=48000, channels=2, callback=lambda data, *_: data.fill(0)):
+            time.sleep(0.5)  # long enough for PipeWire to list both
+            playing = {sound.process for sound in volume._sounds()}
+            found = {app.process for app in volume.other_apps()}
+    finally:
+        window.kill()
+        window.wait()
+    assert {os.getpid(), process} <= playing, "PipeWire didn't list both sounds"
+    assert os.getpid() not in found and process not in found

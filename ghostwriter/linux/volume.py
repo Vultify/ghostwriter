@@ -12,27 +12,45 @@ import json
 import os
 import shutil
 import subprocess
+from typing import NamedTuple
 
 NORMAL = 65536  # PulseAudio's 100%
 PACTL_SECONDS = 2
+# What Ghostwriter's own sounds are called (desktop.prepare names them), so they're never lowered, from the tray or
+# the app window. PipeWire remembers volumes by name, and without one they'd share a name with every Python program.
+OWN_SOUNDS = "Ghostwriter"
+OWN_SOUNDS_SETTING = ("PIPEWIRE_ALSA", f'{{ application.name = "{OWN_SOUNDS}" }}')
+NEW_SOUND_MARGIN = 0.02  # a sound opened at most this much above the app's lowered level was opened lowered
+
+
+class _Sound(NamedTuple):
+    index: int  # never reused while PipeWire runs
+    key: str
+    name: str
+    process: int
+    channels: list[float]  # loudness
+    paused: bool
 
 
 class AppVolume:
     """One app's sound, with its own volume from 0 to 1 (higher when it's turned up past 100%)."""
 
-    def __init__(self, key: str, process: int, streams: dict[int, list[int]]) -> None:
+    def __init__(self, key: str, sounds: list[_Sound]) -> None:
         self.key = key  # the same for this app every time it runs, so it can be found again after a restart
-        self.process = process
-        self._streams = {index: [_loudness(value) for value in channels] for index, channels in streams.items()}
+        self.process = sounds[0].process  # the first sound's, when two copies of a program share a name
+        self._streams = {sound.index: sound.channels for sound in sounds}
         self._loudest = max(max(channels) for channels in self._streams.values())
 
     @property
     def level(self) -> float:
         """The loudest channel of any of its sounds. Raises OSError once they've all closed, like on every system."""
-        found = [channels for index, channels in _streams_now().items() if index in self._streams]
+        sounds = _sounds()
+        found = [sound for sound in sounds if sound.index in self._streams]
         if not found:
             raise OSError("The app's sound has closed")
-        return max(_loudness(value) for channels in found for value in channels)
+        level = max(max(sound.channels) for sound in found)
+        self._take_in_new_sounds(sounds, level)
+        return level
 
     @level.setter
     def level(self, value: float) -> None:
@@ -43,9 +61,22 @@ class AppVolume:
             try:
                 _pactl("set-sink-input-volume", str(index), *(str(_pulse_value(loudness)) for loudness in scaled))
             except OSError:
-                del self._streams[index]  # this sound ended; the app's others carry on
+                if _ended(index):
+                    del self._streams[index]  # the app's other sounds carry on
         if not self._streams:
             raise OSError("The app's sound has closed")
+
+    def _take_in_new_sounds(self, sounds: list[_Sound], level: float) -> None:
+        """PipeWire opens an app's new sounds at the volume it last had, so a tab started while the app was lowered
+        opens lowered too. Those join in, so they come back up with the rest."""
+        share = level / self._loudest if self._loudest else 0.0  # how far down the app is now
+        for sound in sounds:
+            if (sound.key != self.key or sound.index in self._streams or _ours(sound)
+                    or max(sound.channels, default=1.0) > level + NEW_SOUND_MARGIN):
+                continue
+            # Its volume before the lowering, never above the app's own, so a quiet new sound can't come back loud.
+            self._streams[sound.index] = [min(channel / share, self._loudest) if share else self._loudest
+                                          for channel in sound.channels]
 
 
 def prepare_thread() -> None:
@@ -57,12 +88,32 @@ def prepare_thread() -> None:
 def other_apps(playing_only: bool = True) -> list[AppVolume]:
     """Every app with sound going to any speaker or headset, except Ghostwriter. By default only the ones playing
     right now; paused ones are still listed, just not playing."""
-    apps: dict[str, tuple[int, dict[int, list[int]]]] = {}
-    clients = None
-    for entry in _sink_inputs():
+    apps: dict[str, list[_Sound]] = {}
+    for sound in _sounds():
+        if not _ours(sound) and sound.channels and not (playing_only and sound.paused):
+            apps.setdefault(sound.key, []).append(sound)
+    return [AppVolume(key, sounds) for key, sounds in apps.items()]
+
+
+def _ours(sound: _Sound) -> bool:
+    return sound.process == os.getpid() or sound.name == OWN_SOUNDS
+
+
+def _ended(index: int) -> bool:
+    """Whether a sound pactl couldn't change has ended, as opposed to pactl failing for a moment."""
+    try:
+        return all(sound.index != index for sound in _sounds())
+    except OSError:
+        return False
+
+
+def _sounds() -> list[_Sound]:
+    sounds, clients = [], None
+    for entry in _listed("sink-inputs"):
         properties = entry.get("properties") or {}
         try:
-            index, channels = _volumes(entry)
+            index = int(entry["index"])
+            channels = [_loudness(int(channel["value"])) for channel in (entry.get("volume") or {}).values()]
             process = properties.get("application.process.id")
             if not process:
                 # Sounds played through ALSA, like Ghostwriter's own, only name their program on their client.
@@ -71,43 +122,19 @@ def other_apps(playing_only: bool = True) -> list[AppVolume]:
             process = int(process or 0)
         except (KeyError, TypeError, ValueError):
             continue
-        if process == os.getpid() or not channels or (playing_only and entry.get("corked")):
-            continue
-        apps.setdefault(_key(properties, process), (process, {}))[1][index] = channels
-    return [AppVolume(key, process, streams) for key, (process, streams) in apps.items()]
-
-
-def _key(properties: dict, process: int) -> str:
-    # The name PipeWire remembers the app's volume by, so a sound it opens later at a volume a crash left down is
-    # found under the same name.
-    return (properties.get("module-stream-restore.id") or properties.get("application.name")
-            or properties.get("application.process.binary") or f"process {process}")
-
-
-def _streams_now() -> dict[int, list[int]]:
-    found = {}
-    for entry in _sink_inputs():
-        try:
-            index, channels = _volumes(entry)
-        except (KeyError, TypeError, ValueError):
-            continue
-        found[index] = channels
-    return found
-
-
-def _volumes(entry: dict) -> tuple[int, list[int]]:
-    """A sound's number (never reused while PipeWire runs) and each channel's volume."""
-    return int(entry["index"]), [int(channel["value"]) for channel in (entry.get("volume") or {}).values()]
+        name = properties.get("application.name") or ""
+        # The name PipeWire remembers the app's volume by, so a sound it opens later at a volume a crash left down
+        # is found under the same name.
+        key = (properties.get("module-stream-restore.id") or name or properties.get("application.process.binary")
+               or f"process {process}")
+        sounds.append(_Sound(index, key, name, process, channels, bool(entry.get("corked"))))
+    return sounds
 
 
 def _clients() -> dict[str, str]:
     """Each program connected to the sound server, by number, with its process id."""
     return {str(entry.get("index")): (entry.get("properties") or {}).get("application.process.id")
             for entry in _listed("clients")}
-
-
-def _sink_inputs() -> list[dict]:
-    return _listed("sink-inputs")
 
 
 def _listed(kind: str) -> list[dict]:

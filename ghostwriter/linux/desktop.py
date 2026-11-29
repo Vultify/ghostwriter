@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import sounddevice as sd
 
-from ghostwriter.linux import hotkey
+from ghostwriter.linux import hotkey, volume
 from ghostwriter.paths import PROJECT
 
 # For labels like "Omarchy default" and "Start with Omarchy": the desktop's name where it has its own, else Linux.
@@ -32,7 +32,9 @@ _EXIT_WAIT_SECONDS = 2
 def prepare() -> None:
     """Quit cleanly on Ctrl+C and on a plain terminate (logging out, or Quit in Omarchy's panel), however Ghostwriter
     was started: launchers often start programs with Ctrl+C ignored, and Python keeps it ignored. Called once, from
-    the main thread, when the tray app starts. Omarchy's dictation keys are caught from here on too."""
+    the main thread, when the tray app starts. Omarchy's dictation keys are caught from here on too, and Ghostwriter's
+    sounds get their own name, in its windows too, so lowering other apps' sound leaves them alone."""
+    os.environ.setdefault(*volume.OWN_SOUNDS_SETTING)
     signal.signal(signal.SIGINT, signal.default_int_handler)
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     hotkey.catch_signals()
@@ -53,8 +55,10 @@ def claim_single_instance(name: str) -> bool:
 
 def open_path(path: Path) -> None:
     """Open a file or folder in the app the desktop uses for it."""
-    subprocess.Popen(["xdg-open", str(path)], start_new_session=True, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL)
+    name, value = volume.OWN_SOUNDS_SETTING
+    environment = {key: setting for key, setting in os.environ.items() if (key, setting) != (name, value)}
+    subprocess.Popen(["xdg-open", str(path)], start_new_session=True, env=environment, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL)  # the app it opens names its own sounds
 
 
 def show_error(text: str) -> None:

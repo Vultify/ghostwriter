@@ -13,7 +13,7 @@ from pathlib import Path
 
 from gi.repository import GLib
 
-from ghostwriter.linux import hyprland
+from ghostwriter.linux import hyprland, volume
 from ghostwriter.linux.shortcuts import APP_ID
 from ghostwriter.paths import PROJECT, WINDOW_LOG_PATH
 
@@ -56,8 +56,10 @@ GLib.set_prgname(APP_ID)
 def window_environment(environ: dict[str, str], driver: Path = _NVIDIA_DRIVER) -> dict[str, str]:
     """The window's environment. WebKitGTK's DMA-BUF drawing makes NVIDIA's driver end the window on Wayland
     ("Error 71 (Protocol error)") before it shows, so there it draws the older way, unless the user chose otherwise.
-    Only the window gets this, not the apps the tray starts."""
+    Only the window gets this, not the apps the tray starts. Its sounds are named Ghostwriter's, so lowering other
+    apps' sound leaves them alone, also when a second start of Ghostwriter opens it."""
     environment = dict(environ)
+    environment.setdefault(*volume.OWN_SOUNDS_SETTING)
     if environment.get("WAYLAND_DISPLAY") and driver.exists():
         environment.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
     return environment
