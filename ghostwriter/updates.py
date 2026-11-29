@@ -1,4 +1,5 @@
-"""Checking GitHub for a newer release, and handing off to the system's installer to install it."""
+"""Checking for a newer version, and handing off to the system's installer to install it. Most copies go by GitHub's
+releases; the Arch package goes by the AUR, which is what Omarchy's Update installs from."""
 
 import json
 import re
@@ -14,6 +15,10 @@ LATEST_RELEASE_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 
 
 def latest_version(timeout: float = 10) -> str:
+    return install.latest_version(timeout) or _latest_release(timeout)
+
+
+def _latest_release(timeout: float) -> str:
     request = urllib.request.Request(LATEST_RELEASE_URL, headers={"User-Agent": "Ghostwriter"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.load(response)["tag_name"].lstrip("v")

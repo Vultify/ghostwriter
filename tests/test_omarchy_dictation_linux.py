@@ -117,6 +117,14 @@ def test_a_press_with_ghostwriter_not_running_starts_it_in_the_bar_once(desktop)
     assert (desktop / "started").read_text().split() == ["--tray"]
 
 
+def test_a_press_during_an_update_doesnt_start_ghostwriter_from_half_swapped_files(desktop):
+    _status(desktop, pid=os.getpid(), state="stopped")
+    (desktop / "state" / "ghostwriter" / "updating").touch()
+    assert _dictate("start").returncode == 0
+    time.sleep(0.2)
+    assert not (desktop / "started").exists()
+
+
 def test_a_stale_status_file_naming_another_program_isnt_signalled(desktop):
     sleeper = subprocess.Popen(["sleep", "30"])
     try:

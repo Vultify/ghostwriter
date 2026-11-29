@@ -10,6 +10,11 @@ INSTALL_COMMAND = "irm https://raw.githubusercontent.com/Vultify/ghostwriter/mai
 UPDATE_QUESTION = "Update now? Ghostwriter will close, update, and start again."
 
 
+def latest_version(timeout: float) -> None:
+    """Windows installs update from GitHub's releases, which updates.py checks itself."""
+    return None
+
+
 def start_update(folder: Path) -> None:
     """Open a PowerShell window that runs get.ps1 on this folder; it closes Ghostwriter, updates, and restarts it."""
     command = f"{INSTALL_COMMAND}; Read-Host 'Press Enter to close this window'"

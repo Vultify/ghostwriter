@@ -163,6 +163,10 @@ starting="$state_folder/starting"
 if [[ -n $(find "$starting" -mmin -1 2>/dev/null) ]]; then
   exit 0
 fi
+# Nor while an update is swapping its files; Ghostwriter starts again when it's done.
+if [[ -n $(find "$state_folder/updating" -mmin -60 2>/dev/null) ]]; then
+  exit 0
+fi
 mkdir -p "$state_folder"
 touch "$starting"
 if command -v uwsm-app >/dev/null; then

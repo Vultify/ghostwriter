@@ -991,9 +991,10 @@ async function checkForUpdates() {
     return;
   }
   const update = Object.assign(document.createElement("button"), { type: "button", textContent: "Update now" });
-  update.addEventListener("click", () => {
+  update.addEventListener("click", async () => {
     note.replaceChildren("Updating. Ghostwriter will close and start again.");
-    api().start_update();
+    const started = await api().start_update();
+    if (started && started.error) note.replaceChildren(`Couldn't start the update: ${started.error}`);
   });
   note.replaceChildren(`Version ${result.latest} is available.`, document.createElement("br"), update);
 }

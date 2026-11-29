@@ -9,7 +9,8 @@ import pytest
 if sys.platform != "linux":  # skipped here rather than in conftest, so a Linux-only change stays out of shared files
     pytest.skip("Linux only", allow_module_level=True)
 
-from ghostwriter.linux import package_files, shortcuts  # noqa: E402
+from ghostwriter.linux import install, package_files, shortcuts  # noqa: E402
+from ghostwriter.paths import PROJECT  # noqa: E402
 
 INSTALL = Path("/opt/ghostwriter-dictation")
 PYTHON = INSTALL / "python" / "bin" / "python3"
@@ -44,3 +45,10 @@ def test_the_launcher_entry_and_icons_go_in_the_system_folders(tmp_path):
 def test_nothing_points_at_the_folder_the_package_was_built_in(tmp_path):
     for path in package_files.write(tmp_path, INSTALL, PYTHON):
         assert str(tmp_path) not in path.read_text(encoding="utf-8"), path
+
+
+def test_the_package_has_one_name_everywhere():
+    pkgbuild = (PROJECT / "packaging" / "arch" / "PKGBUILD").read_text(encoding="utf-8")
+    assert f"\npkgname={install.PACKAGE}\n" in pkgbuild
+    assert package_files.COMMAND == install.PACKAGE
+    assert f'> "$app/{install.PACKAGE_MARKER}"' in pkgbuild
