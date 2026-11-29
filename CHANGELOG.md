@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Linux, Settings and the welcome no longer claim the hotkey is hidden from the app in front, since only Windows hides it there.
 
 ### Fixed
+- On Linux with an NVIDIA card, the speech engine no longer crashes as Ghostwriter quits (about one quit in eight, inside NVIDIA's driver while the engine cleaned up). Ghostwriter now ends it outright, as it already did on Windows, so no crash reports pile up.
 - On Linux, quitting Ghostwriter or its window while a sound plays no longer crashes it on the way out (about one quit in ten, inside PipeWire's sound plugin).
 - The app window opens on Linux PCs with an NVIDIA card. Under Wayland, NVIDIA's driver closed it before it showed, so there the window now draws without WebKit's DMA-BUF mode. If the window ever closes on its own, the reason is in logs/window.log.
 - The first dictation after Ghostwriter starts is as quick as the rest with whisper.cpp. Its warm-up used to be skipped as silence, so the first dictation paid the graphics card's startup cost (up to a second).

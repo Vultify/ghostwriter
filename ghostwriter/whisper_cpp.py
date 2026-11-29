@@ -118,7 +118,7 @@ class WhisperCpp:
         """Stop the server now, ending a transcription in progress, so quitting never waits for a long one."""
         self._closing = True
         if self._server and self._server.poll() is None:
-            self._server.terminate()
+            self._server.kill()
 
     def close(self) -> None:
         self.interrupt()
@@ -147,8 +147,11 @@ class WhisperCpp:
             time.sleep(0.1)
 
     def _stop(self) -> None:
+        # Killed, not asked to stop: the server has nothing to save, and on Linux its own cleanup can crash in NVIDIA's
+        # driver while it frees the graphics card's memory. On Windows both are the same hard stop.
         if self._server and self._server.poll() is None:
-            self._server.terminate()
+            self._server.kill()
+        if self._server:
             self._server.wait(timeout=10)
 
     def _answers(self) -> bool:

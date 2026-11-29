@@ -177,7 +177,7 @@ Added 2026-11-03. Built on my Omarchy laptop (Intel UHD 600, too slow for Whispe
 - [x] Linux dictates with whisper.cpp on every graphics card, NVIDIA included (faster-whisper is Windows only)
 - [x] The app window opens on NVIDIA under Wayland
 - [x] Lower other sounds while dictating, through PipeWire (`pactl`), the same as on Windows
-- **Checkpoint 13:** I dictate into apps for a day on Omarchy on my main PC, from the package below
+- **Checkpoint 13:** I dictate into apps for a day on Omarchy on my main PC, from the package below (passed 2026-11-29)
 
 ## Linux package (ghostwriter-dictation)
 Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Omarchy as a real Arch package, the way Omarchy's own dictation apps do (Superwhisper and Voxtype come from packages), so Omarchy's Update keeps it up to date. Everything people see stays named Ghostwriter; only the package needs its own name, since Arch's official repos already have a `ghostwriter` (a Markdown editor).
@@ -185,7 +185,7 @@ Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Oma
 - [x] A PKGBUILD for `ghostwriter-dictation`: Ghostwriter in `/opt/ghostwriter-dictation` with its own Python and the exact tested packages, whisper.cpp built with Vulkan, the launcher entry and icon, a `ghostwriter-dictation` command, and Omarchy's dictation commands. pacman installs the system packages it needs
 - [x] On first start, Ghostwriter adds its bar panel and its row in Omarchy's dictation menu (a package can't write into my home folder)
 - [x] Check for updates on a package install points to Omarchy's Update instead of downloading over it
-- [ ] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
+- [x] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
 - [ ] Check the Windows build still works on my PC before release (the file move touches shared code)
 - [ ] Release 1.8.0 on GitHub, then publish the package to the AUR (my AUR account and SSH key), so `yay -S ghostwriter-dictation` installs it
 - **Checkpoint:** a fresh install with `yay -S ghostwriter-dictation` works, and Omarchy's Update brings it up to date
