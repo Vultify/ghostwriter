@@ -176,6 +176,7 @@ Added 2026-11-03. Built on my Omarchy laptop (Intel UHD 600, too slow for Whispe
 - [x] Ghostwriter as Omarchy's dictation app, picked in Omarchy's menu (Setup > Defaults > Dictation): Omarchy's own keys (hold Right Alt, Alt + Space for hands free) reach Ghostwriter as signals through its adapter command, with no `input` group needed, and a press starts Ghostwriter in the bar when it isn't running
 - [x] Linux dictates with whisper.cpp on every graphics card, NVIDIA included (faster-whisper is Windows only)
 - [x] The app window opens on NVIDIA under Wayland
+- [x] Lower other sounds while dictating, through PipeWire (`pactl`), the same as on Windows
 - **Checkpoint 13:** I dictate into apps for a day on Omarchy on my main PC, from the package below
 
 ## Linux package (ghostwriter-dictation)
@@ -194,7 +195,6 @@ Linux on Omarchy: the Linux port (Phase 13) and the package.
 
 ## Later for Linux
 - Offer Ghostwriter to Omarchy itself: `omarchy-install-dictation-ghostwriter` in their dictation list, and the package in their repo next to Superwhisper's
-- Lower other sounds while dictating (PipeWire)
 - Paste on desktops other than Hyprland (GNOME, KDE), which need another way to press keys (Linux is Omarchy only for now)
 - Transcribe while I talk, so NVIDIA's slow wake-up on Linux (about 0.2 s) is hidden
 

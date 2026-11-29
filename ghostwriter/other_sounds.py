@@ -109,7 +109,7 @@ class OtherSounds:
             for app, original, lowered in self._lowered:
                 try:
                     now = app.level
-                except OSError:  # the app closed, and Windows will open it at the lowered volume, so put it back then
+                except OSError:  # the app closed and will reopen at the lowered volume, so put it back then
                     self._pending[app.key] = [original, lowered, date.today().isoformat()]
                     continue
                 if abs(now - lowered) <= CHANGED:
