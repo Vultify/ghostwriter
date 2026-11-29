@@ -27,6 +27,11 @@ sha256sums=('SKIP'
 build() {
   local source="$srcdir/ghostwriter-$pkgver"
   export UV_CACHE_DIR="$srcdir/uv-cache" UV_PYTHON_INSTALL_DIR="$srcdir/uv-python" UV_PYTHON_INSTALL_BIN=0
+  # Python's compiled files would record this build folder as where they live, so they're made once, in package().
+  export PYTHONDONTWRITEBYTECODE=1
+  # whisper.cpp's error messages name their source files; this names them as Arch's debug sources instead.
+  export CFLAGS+=" -ffile-prefix-map=$srcdir=/usr/src/debug/$pkgname"
+  export CXXFLAGS+=" -ffile-prefix-map=$srcdir=/usr/src/debug/$pkgname"
 
   # Its own Python, with the exact package versions the tests passed with, each checked against its checksum.
   uv python install "$_python"
@@ -51,13 +56,13 @@ package() {
   cp -a "$srcdir/whisper-cpp" "$app/.whisper-cpp"
   rm "$app/.whisper-cpp/whisper-cli"  # only the server is used
 
-  # Compiled now, since Python can't save compiled files in a folder only the system can write to. -s keeps the
-  # build folder out of the paths they record.
-  "$app/python/bin/python3" -m compileall -q -j 0 -s "$pkgdir" "$app/ghostwriter" \
-    "$app/python/lib/python3.11/site-packages"
-
   # The command, Omarchy's dictation commands, the launcher entry, and the icons, pointing at where it installs.
+  export PYTHONDONTWRITEBYTECODE=1
   (cd "$app" && ./python/bin/python3 -m ghostwriter.linux.package_files \
     "$pkgdir" "/opt/$pkgname" "/opt/$pkgname/python/bin/python3")
   install -Dm644 "$source/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+  # Compiled now, since Python can't save compiled files in a folder only the system can write to. -s keeps the
+  # build folder out of the paths they record.
+  "$app/python/bin/python3" -m compileall -q -f -j 0 -s "$pkgdir" "$app/ghostwriter" "$app/python/lib/python3.11"
 }
