@@ -13,10 +13,9 @@ import os
 import shlex
 import shutil
 import signal
-import sys
 from pathlib import Path
 
-from ghostwriter.paths import PROJECT
+from ghostwriter.paths import PROJECT, PYTHON
 
 BACKEND = "ghostwriter"  # the name Omarchy knows Ghostwriter by
 HOLD_KEY = "Right Alt"
@@ -46,13 +45,14 @@ def menu_path() -> Path:
 
 
 def owns_keys() -> bool:
-    """Whether Omarchy's dictation keys run Ghostwriter right now. Omarchy only binds them while the picked app's own
-    command and its adapter are installed, so a picked but missing Ghostwriter leaves the keys to Ghostwriter."""
+    """Whether Omarchy's dictation keys run Ghostwriter right now. Omarchy only binds them while the picked app's
+    adapter is installed, so a picked but missing Ghostwriter leaves the keys to Ghostwriter. The command that starts
+    Ghostwriter isn't checked: a git checkout's is `ghostwriter` and the package's `ghostwriter-dictation`."""
     try:
         picked = backend_path().read_text(encoding="utf-8").strip()
     except (OSError, UnicodeError):
         return False
-    return picked == BACKEND and all(shutil.which(command) for command in (BACKEND, "omarchy-dictation",
+    return picked == BACKEND and all(shutil.which(command) for command in ("omarchy-dictation",
                                                                            f"omarchy-dictation-{BACKEND}"))
 
 
@@ -78,7 +78,7 @@ def add_commands(folder: Path | None = None) -> list[Path]:
     Ghostwriter didn't make."""
     folder = folder or bin_folder()
     added = []
-    for name, text in command_files(BACKEND, PROJECT, Path(sys.executable)).items():
+    for name, text in command_files(BACKEND, PROJECT, PYTHON).items():
         path = folder / name
         if path.exists() and MADE_BY not in path.read_text(encoding="utf-8", errors="replace"):
             continue

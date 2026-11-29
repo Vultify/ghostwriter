@@ -7,18 +7,18 @@ copy's Start at login entry, and leaves one that starts another copy alone. On O
 command and makes Ghostwriter one of the dictation apps in Omarchy's menu (see omarchy_dictation.py)."""
 
 import os
-import sys
 from pathlib import Path
 
 from gi.repository import GLib
 
 from ghostwriter.linux import omarchy_dictation
 from ghostwriter.linux.desktop_files import data_home
+from ghostwriter import paths
 from ghostwriter.paths import ICON_PATH, PROJECT
 
 APP_ID = "io.github.vultify.Ghostwriter"  # also the window's app id, so desktops match the window to its entry
 ENTRY_NAME = f"{APP_ID}.desktop"
-PYTHON = Path(sys.executable)  # the copy's own Python: its .venv in a git checkout, the bundled one in the package
+PYTHON = paths.PYTHON
 LOGIN_ARGUMENTS = ["--tray"]  # at login, just the ghost in the bar, no window
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 

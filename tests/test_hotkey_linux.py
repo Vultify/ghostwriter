@@ -299,8 +299,14 @@ def test_omarchys_keys_need_no_input_group(omarchy, tmp_path, monkeypatch):
         hook.stop()
 
 
+def test_the_package_owns_omarchys_keys_without_a_ghostwriter_command(omarchy, tmp_path):
+    """The package's command is ghostwriter-dictation, and `ghostwriter` may be Arch's Markdown editor or nothing."""
+    (tmp_path / "bin" / "ghostwriter").unlink()
+    assert omarchy_dictation.owns_keys()
+
+
 def test_a_picked_ghostwriter_that_isnt_installed_leaves_the_keys_to_ghostwriter(omarchy, monkeypatch):
     assert omarchy_dictation.owns_keys()
-    monkeypatch.setenv("PATH", "/usr/bin")  # Omarchy doesn't bind its keys without the ghostwriter command
+    monkeypatch.setenv("PATH", "/usr/bin")  # Omarchy doesn't bind its keys without Ghostwriter's adapter
     assert not omarchy_dictation.owns_keys()
     assert hotkey.desktop_keys() is None

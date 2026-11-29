@@ -55,6 +55,8 @@ package() {
   cp -a "$srcdir/python" "$app/python"
   cp -a "$srcdir/whisper-cpp" "$app/.whisper-cpp"
   rm "$app/.whisper-cpp/whisper-cli"  # only the server is used
+  # The helper commands pip installed name this build's Python, and Ghostwriter never runs them.
+  find "$app/python/bin" -mindepth 1 ! -name 'python*' -delete
 
   # The command, Omarchy's dictation commands, the launcher entry, and the icons, pointing at where it installs.
   export PYTHONDONTWRITEBYTECODE=1
@@ -64,5 +66,5 @@ package() {
 
   # Compiled now, since Python can't save compiled files in a folder only the system can write to. -s keeps the
   # build folder out of the paths they record.
-  "$app/python/bin/python3" -m compileall -q -f -j 0 -s "$pkgdir" "$app/ghostwriter" "$app/python/lib/python3.11"
+  "$app/python/bin/python3" -m compileall -q -f -j 0 -s "$pkgdir" -p / "$app/ghostwriter" "$app/python/lib/python3.11"
 }

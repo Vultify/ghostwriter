@@ -180,8 +180,8 @@ Added 2026-11-03. Built on my Omarchy laptop (Intel UHD 600, too slow for Whispe
 
 ## Linux package (ghostwriter-dictation)
 Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Omarchy as a real Arch package, the way Omarchy's own dictation apps do (Superwhisper and Voxtype come from packages), so Omarchy's Update keeps it up to date. Everything people see stays named Ghostwriter; only the package needs its own name, since Arch's official repos already have a `ghostwriter` (a Markdown editor).
-- [ ] My files move out of the program folder on Linux, into `~/.local/share/ghostwriter` (settings, dictionary, history, logs, app icons), since a package's folder can't be written to. A copy run from a git checkout moves its files there once. Windows keeps them where they are
-- [ ] A PKGBUILD for `ghostwriter-dictation`: Ghostwriter in `/opt/ghostwriter-dictation` with its own Python and the exact tested packages, whisper.cpp built with Vulkan, the launcher entry and icon, a `ghostwriter-dictation` command, and Omarchy's dictation commands. pacman installs the system packages it needs
+- [x] My files move out of the program folder on Linux, into `~/.local/share/ghostwriter` (settings, dictionary, history, logs, app icons), since a package's folder can't be written to. A copy run from a git checkout moves its files there once. Windows keeps them where they are
+- [x] A PKGBUILD for `ghostwriter-dictation`: Ghostwriter in `/opt/ghostwriter-dictation` with its own Python and the exact tested packages, whisper.cpp built with Vulkan, the launcher entry and icon, a `ghostwriter-dictation` command, and Omarchy's dictation commands. pacman installs the system packages it needs
 - [ ] On first start, Ghostwriter adds its bar panel and its row in Omarchy's dictation menu (a package can't write into my home folder)
 - [ ] Check for updates on a package install points to Omarchy's Update instead of downloading over it
 - [ ] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13

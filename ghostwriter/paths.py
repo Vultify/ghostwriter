@@ -30,5 +30,9 @@ WINDOW_LOG_PATH = LOG_DIR / "window.log"
 WHISPER_CPP_DIR = PROJECT / ".whisper-cpp"  # the speech engine for graphics cards that aren't NVIDIA
 WHISPER_SERVER = WHISPER_CPP_DIR / ("whisper-server.exe" if sys.platform == "win32" else "whisper-server")
 WEB_DATA_DIR = USER_DIR / ".webview"  # the app window's scratch space, cleared on every start
+# The Python this copy runs on: its .venv in a git checkout, and otherwise the one it was started with, like the
+# Arch package's own.
+_VENV_PYTHON = PROJECT / ".venv" / "bin" / "python"
+PYTHON = _VENV_PYTHON if _VENV_PYTHON.exists() else Path(sys.executable)
 UI_DIR = Path(__file__).resolve().parent / "ui"
 ICON_PATH = Path(__file__).resolve().parent / "assets" / "ghostwriter.ico"
