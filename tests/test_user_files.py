@@ -1,6 +1,7 @@
 """My files moving out of the program folder on Linux, once, without ever replacing one that's already moved."""
 
 import errno
+import inspect
 import os
 import subprocess
 import sys
@@ -58,15 +59,29 @@ def test_windows_keeps_my_files_in_the_program_folder_and_linux_in_my_data_folde
     environment = {name: value for name, value in os.environ.items() if name != "GHOSTWRITER_USER_DIR"}
     environment["XDG_DATA_HOME"] = str(tmp_path)
     found = subprocess.run([sys.executable, "-c", "from ghostwriter import paths; print(paths.USER_DIR); "
-                            "print(paths.SETTINGS_PATH.parent == paths.LOG_DIR.parent == paths.USER_DIR)"],
+                            "print(paths.SETTINGS_PATH.parent == paths.LOG_DIR.parent == paths.USER_DIR); "
+                            "print(paths.OLD_USER_DIR)"],
                            cwd=paths.PROJECT, env=environment, capture_output=True, text=True, check=True)
-    user_dir, together = found.stdout.splitlines()  # the folder can have a space in its name
+    user_dir, together, old_user_dir = found.stdout.splitlines()  # the folder can have a space in its name
     assert Path(user_dir) == (paths.PROJECT if sys.platform == "win32" else tmp_path / "ghostwriter")
     assert together == "True"
+    assert old_user_dir == ("None" if sys.platform == "win32" else str(paths.PROJECT))  # only Linux has files to move
 
 
 def test_tests_never_touch_my_real_files():
     assert paths.USER_DIR == Path(os.environ["GHOSTWRITER_USER_DIR"])
+
+
+def test_the_tests_folder_never_takes_my_real_files():
+    """Programs the tests start, like the real app window, run the move with these defaults. The tests' folder is
+    deleted when they finish, so anything moved into it from the program folder would be gone for good."""
+    assert paths.OLD_USER_DIR is None
+    assert inspect.signature(user_files.move_into_place).parameters["old"].default is None
+
+
+def test_nothing_moves_without_a_folder_to_move_from(tmp_path):
+    assert user_files.move_into_place(None, tmp_path / "ghostwriter") == ([], [])
+    assert not (tmp_path / "ghostwriter").exists()
 
 
 def test_a_move_to_another_drive_cut_short_is_redone_next_time(tmp_path, monkeypatch):

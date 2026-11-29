@@ -6,7 +6,7 @@ import errno
 import shutil
 from pathlib import Path
 
-from ghostwriter.paths import PROJECT, USER_DIR
+from ghostwriter.paths import OLD_USER_DIR, USER_DIR
 
 # The folder's own names for my files; history.db's journal goes along if a crash left one behind.
 MOVED = ("settings.json", "dictionary.txt", "dictionary-dates.json", "history.db", "history.db-journal",
@@ -14,11 +14,11 @@ MOVED = ("settings.json", "dictionary.txt", "dictionary-dates.json", "history.db
 _PARTIAL = ".moving"  # a copy to another drive that hasn't finished yet
 
 
-def move_into_place(old: Path = PROJECT, new: Path = USER_DIR) -> tuple[list[str], list[str]]:
+def move_into_place(old: Path | None = OLD_USER_DIR, new: Path = USER_DIR) -> tuple[list[str], list[str]]:
     """Move my files from the program folder into the user folder. Returns the names moved, and the names left
     behind because the user folder already has its own."""
-    if old == new:
-        return [], []  # Windows keeps them in the program folder
+    if old is None or old == new:
+        return [], []  # nothing to move from: Windows keeps them in the program folder
     new.mkdir(parents=True, exist_ok=True)
     moved, left = [], []
     for name in MOVED:

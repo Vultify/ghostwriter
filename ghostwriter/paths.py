@@ -7,13 +7,17 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
-if os.environ.get("GHOSTWRITER_USER_DIR"):  # for tests, which must never touch my real files
-    USER_DIR = Path(os.environ["GHOSTWRITER_USER_DIR"])
+_TESTS_DIR = os.environ.get("GHOSTWRITER_USER_DIR")  # for tests, which must never touch my real files
+if _TESTS_DIR:
+    USER_DIR = Path(_TESTS_DIR)
 elif sys.platform == "win32":
     USER_DIR = PROJECT
 else:
     _data_home = Path(os.environ.get("XDG_DATA_HOME", ""))
     USER_DIR = (_data_home if _data_home.is_absolute() else Path.home() / ".local" / "share") / "ghostwriter"
+# Where a Linux copy kept my files before they moved to USER_DIR. There's no such folder on Windows, where they
+# never moved, or for the tests, whose throwaway folder would take my real files with it when it's deleted.
+OLD_USER_DIR = PROJECT if sys.platform != "win32" and not _TESTS_DIR else None
 OWN_APP = "Ghostwriter"  # how History names the app window itself
 SETTINGS_PATH = USER_DIR / "settings.json"
 DICTIONARY_PATH = USER_DIR / "dictionary.txt"  # personal, so it isn't in git

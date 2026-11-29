@@ -476,7 +476,7 @@ def _log_move(moved: list[str], left: list[str], error: OSError | None) -> None:
     if moved:
         log.info("Moved %s into %s", ", ".join(moved), USER_DIR)
     if left:
-        log.warning("Left %s in %s, since %s already has its own", ", ".join(left), user_files.PROJECT, USER_DIR)
+        log.warning("Left %s in %s, since %s already has its own", ", ".join(left), user_files.OLD_USER_DIR, USER_DIR)
     if error:
         log.error("Couldn't move my files into %s: %s", USER_DIR, error)
 
