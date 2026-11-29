@@ -401,6 +401,9 @@ def _run() -> None:
     apply_settings()
     indicator.start()
     dictation.start()
+    if sys.platform == "linux":  # its panel in Omarchy's bar and its row in Omarchy's menu, in the background
+        from ghostwriter.linux import omarchy_setup
+        threading.Thread(target=omarchy_setup.set_up, name="Omarchy setup", daemon=True).start()
     tray.set_state(State.READY)
     startup.write(model="ready", engine=engine, device=speech.device, has_nvidia=has_nvidia)
     log.info("Ready. Hold %s to talk, or double tap it for hands free.", settings.hotkey)
