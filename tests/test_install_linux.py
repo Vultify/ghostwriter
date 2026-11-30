@@ -108,3 +108,20 @@ def test_the_package_goes_by_the_version_on_the_aur(monkeypatch):
     assert install.latest_version(5) == install.__version__  # not on the AUR yet, so nothing newer to install
     monkeypatch.setattr(install, "packaged", lambda folder=None: False)
     assert install.latest_version(5) is None  # GitHub's releases decide for other copies
+
+
+def test_the_restart_is_marked_as_starting_so_a_dictation_key_starts_no_second_copy(package, stand_ins):
+    commands, log, marker, update = stand_ins
+    _run(install.update_command(None), commands)
+    assert (marker.parent / install.STARTING_MARKER).exists() and not marker.exists()
+
+
+def test_the_app_window_is_never_taken_for_the_tray_app(package):
+    window = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "-m", "ghostwriter.window"])
+    try:
+        tray_icon.STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        tray_icon.STATUS_PATH.write_text(json.dumps({"pid": window.pid, "state": "ready"}))
+        assert install._tray_pid() is None
+    finally:
+        window.kill()
+        window.wait()

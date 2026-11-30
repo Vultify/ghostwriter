@@ -189,8 +189,10 @@ def test_start_explains_the_input_group_when_no_keyboard_can_be_read(tmp_path, m
     locked = tmp_path / "event0"
     locked.touch(mode=0o000)
     monkeypatch.setattr(hotkey, "_keyboards", lambda include_injected: [str(locked)])
+    monkeypatch.setenv("PATH", str(tmp_path))  # no Omarchy dictation commands, as on other desktops
     if os.access(locked, os.R_OK):
         pytest.skip("running as root, so nothing is locked")
+    assert hotkey.start_notice() is None
     with pytest.raises(PermissionError, match="input group"):
         KeyHook(RIGHT_ALT, print, print).start()
 
@@ -297,6 +299,37 @@ def test_omarchys_keys_need_no_input_group(omarchy, tmp_path, monkeypatch):
         assert recorded.wait_for(1) == ["press"]
     finally:
         hook.stop()
+
+
+def test_a_new_omarchy_install_starts_without_the_input_group_and_waits_to_be_picked(omarchy, tmp_path, monkeypatch):
+    """The package's first start: Omarchy's dictation commands are there, Ghostwriter isn't picked yet, and the
+    keyboards can't be read. It has to keep running, since it's what adds its row to Omarchy's menu."""
+    omarchy(False)
+    locked = tmp_path / "event0"
+    locked.touch(mode=0o000)
+    monkeypatch.setattr(hotkey, "_keyboards", lambda include_injected: [str(locked)])
+    monkeypatch.setattr(hotkey, "_RESCAN_SECONDS", 0.05)
+    if os.access(locked, os.R_OK):
+        pytest.skip("running as root, so nothing is locked")
+    assert hotkey.start_notice() == hotkey.PICK_MESSAGE
+    recorded = Recorded()
+    hook = KeyHook(RIGHT_ALT, recorded.press, recorded.release)
+    hook.start()  # no PermissionError
+    try:
+        _send("start")
+        assert recorded.wait_for(1, timeout=0.3) == []  # not picked, so Omarchy's keys aren't Ghostwriter's yet
+        omarchy()
+        _send("start")
+        assert recorded.wait_for(1) == ["press"]
+        assert hotkey.start_notice() is None
+    finally:
+        hook.stop()
+
+
+def test_theres_nothing_to_say_at_startup_while_a_keyboard_can_be_read(omarchy, keyboards):
+    omarchy(False)
+    keyboards()
+    assert hotkey.start_notice() is None
 
 
 def test_the_package_owns_omarchys_keys_without_a_ghostwriter_command(omarchy, tmp_path):

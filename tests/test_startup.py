@@ -92,6 +92,14 @@ def test_the_ready_notice_welcomes_new_installs_and_warns_once_about_the_process
     assert len(both) < 256  # the most a Windows notification holds
 
 
+def test_the_ready_notice_says_how_to_get_the_hotkey_working_instead_of_welcoming():
+    pick = "Pick Ghostwriter in Omarchy's menu."
+    assert ready_notice("Right Alt", first_run=True, device="", last_device=None, hotkey_notice=pick) == pick
+    assert ready_notice("Right Alt", first_run=False, device="", last_device=None, hotkey_notice=pick) == pick
+    slow = ready_notice("Right Alt", first_run=True, device=PROCESSOR, last_device=None, hotkey_notice=pick)
+    assert slow == f"{pick} {SLOW_MESSAGE}"
+
+
 def test_download_progress_is_saved_a_few_times_a_second_and_always_at_the_end(tmp_path):
     path = tmp_path / "startup.json"
     report = _download_reporter({"engine": "whisper.cpp", "first_run": True}, path, every=60)

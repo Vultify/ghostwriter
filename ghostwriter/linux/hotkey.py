@@ -37,8 +37,14 @@ HIDES_KEY = False
 
 NO_ACCESS_MESSAGE = (
     "Ghostwriter can't read the keyboard, so the hotkey won't work.\n\n"
-    "Add yourself to the input group, then log out and back in:\n\n"
+    "Add yourself to the input group, then log out and back in. Every program you run can read the keyboard "
+    "once you're in it:\n\n"
     "sudo usermod -aG input $USER"
+)
+# On Omarchy there's a way that needs no input group, so Ghostwriter starts and points to it instead of stopping.
+PICK_MESSAGE = (
+    f"Pick Ghostwriter in Omarchy's menu under {omarchy_dictation.MENU_PLACE} to start dictating. "
+    "Omarchy's dictation keys run it from then on."
 )
 
 _DEVICES = Path("/dev/input")
@@ -82,6 +88,27 @@ def desktop_keys() -> dict[str, str | None] | None:
     """The desktop's own dictation keys, while it has Ghostwriter picked as its dictation app, else None. Asked on
     every state change, so the layout is only read the first time."""
     return omarchy_dictation.keys(_layout_uses_altgr()) if omarchy_dictation.owns_keys() else None
+
+
+def start_notice() -> str | None:
+    """What to tell someone at startup whose hotkey can't work yet: Ghostwriter can't read the keyboard, and
+    Omarchy's dictation keys would run it but it hasn't been picked there."""
+    return PICK_MESSAGE if _waits_to_be_picked() else None
+
+
+def _waits_to_be_picked() -> bool:
+    if omarchy_dictation.owns_keys() or not omarchy_dictation.can_own_keys():
+        return False
+    refused = False
+    for path in _keyboards(include_injected=False):
+        try:
+            os.close(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC))
+            return False
+        except PermissionError:
+            refused = True
+        except OSError:
+            pass
+    return refused
 
 
 @functools.cache
@@ -170,7 +197,11 @@ class KeyHook:
         else:
             self._open_new_keyboards()
             if not self._keyboards and self._refused:
-                raise PermissionError(NO_ACCESS_MESSAGE)
+                if not omarchy_dictation.can_own_keys():
+                    raise PermissionError(NO_ACCESS_MESSAGE)
+                # The reader still starts: it follows Ghostwriter being picked in Omarchy's menu.
+                log.warning("Ghostwriter can't read the keyboard, so the hotkey waits for Ghostwriter to be picked "
+                            "as Omarchy's dictation app")
         self._wake_read, self._wake_write = os.pipe()
         self._thread = threading.Thread(target=self._run, name="KeyHook", daemon=True)
         self._thread.start()

@@ -30,3 +30,12 @@ def test_the_panel_never_reads_text_as_markup():
     """Omarchy's rule for plugins: text from files is shown as plain text, so it can't load anything."""
     panel = (PLUGIN / "Panel.qml").read_text(encoding="utf-8")
     assert panel.count("Text {") == panel.count("textFormat: Text.PlainText")
+
+
+def test_the_panel_checks_the_process_is_ghostwriter_before_trusting_its_number():
+    """A crash leaves the status file naming a process number that another program can get later, and Quit signals
+    whatever has it."""
+    panel = (PLUGIN / "Panel.qml").read_text(encoding="utf-8")
+    assert '"kill", "-0"' not in panel
+    assert "/proc/$1/cmdline" in panel and "-m ghostwriter " in panel
+    assert "if (pid > 0 && alive)" in panel

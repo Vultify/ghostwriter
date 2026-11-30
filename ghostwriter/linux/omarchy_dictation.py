@@ -44,16 +44,21 @@ def menu_path() -> Path:
     return config_home() / "omarchy" / "extensions" / "omarchy-menu.jsonc"
 
 
+def can_own_keys() -> bool:
+    """Whether Omarchy's dictation keys could run Ghostwriter once it's picked. Omarchy only binds them while the
+    picked app's adapter is installed. The command that starts Ghostwriter isn't checked: a git checkout's is
+    `ghostwriter` and the package's `ghostwriter-dictation`."""
+    return all(shutil.which(command) for command in ("omarchy-dictation", f"omarchy-dictation-{BACKEND}"))
+
+
 def owns_keys() -> bool:
-    """Whether Omarchy's dictation keys run Ghostwriter right now. Omarchy only binds them while the picked app's
-    adapter is installed, so a picked but missing Ghostwriter leaves the keys to Ghostwriter. The command that starts
-    Ghostwriter isn't checked: a git checkout's is `ghostwriter` and the package's `ghostwriter-dictation`."""
+    """Whether Omarchy's dictation keys run Ghostwriter right now. A picked Ghostwriter whose adapter is missing
+    leaves the keys to Ghostwriter."""
     try:
         picked = backend_path().read_text(encoding="utf-8").strip()
     except (OSError, UnicodeError):
         return False
-    return picked == BACKEND and all(shutil.which(command) for command in ("omarchy-dictation",
-                                                                           f"omarchy-dictation-{BACKEND}"))
+    return picked == BACKEND and can_own_keys()
 
 
 def keys(uses_altgr: bool) -> dict[str, str | None]:

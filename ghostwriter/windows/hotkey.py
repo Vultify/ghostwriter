@@ -49,6 +49,11 @@ def desktop_keys() -> None:
     return None
 
 
+def start_notice() -> None:
+    """The keyboard hook always works on Windows, so there's nothing to say at startup."""
+    return None
+
+
 class KeyHook:
     """Calls on_press and on_release for one key and swallows it, so the app in front never sees it.
 

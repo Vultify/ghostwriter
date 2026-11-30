@@ -84,7 +84,7 @@ Panel {
 
   function quit() {
     var pid = Number(status.pid)
-    if (pid > 0) Util.execArgv(["kill", "-INT", String(pid)])  // the same clean stop as Ctrl+C
+    if (pid > 0 && alive) Util.execArgv(["kill", "-INT", String(pid)])  // the same clean stop as Ctrl+C
     close()
   }
 
@@ -131,10 +131,12 @@ Panel {
     onLoadFailed: root.saved = {}
   }
 
-  // A stopped Ghostwriter can leave its status behind after a crash, so check the process is still there.
+  // A stopped Ghostwriter can leave its status behind after a crash, and its process number can go to another
+  // program, so check the process is still Ghostwriter, the way its dictation command does.
   Process {
     id: aliveProc
-    command: ["kill", "-0", String(Number(root.status.pid) || 0)]
+    command: ["sh", "-c", "tr '\\0' ' ' < \"/proc/$1/cmdline\" 2>/dev/null | grep -q -e '-m ghostwriter '",
+              "sh", String(Number(root.status.pid) || 0)]
     onExited: function(exitCode) { root.alive = exitCode === 0 }
   }
 

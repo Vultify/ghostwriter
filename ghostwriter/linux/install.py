@@ -17,6 +17,7 @@ PACKAGE = "ghostwriter-dictation"  # also package_files.COMMAND and the PKGBUILD
 PACKAGE_MARKER = ".arch-package"  # put in the package's folder by its PKGBUILD
 AUR_INFO_URL = f"https://aur.archlinux.org/rpc/v5/info/{PACKAGE}"
 UPDATING_MARKER = "updating"  # in the state folder while an update runs, so the dictation keys don't start a copy
+STARTING_MARKER = "starting"  # there while a copy loads, for the same reason (omarchy_dictation's commands make it too)
 # How Omarchy's own menu opens its Update.
 _TERMINAL = "omarchy-launch-floating-terminal-with-presentation"
 _RESTART = f"setsid -f uwsm-app -- {PACKAGE} --tray >/dev/null 2>&1"
@@ -56,9 +57,11 @@ def update_command(tray: int | None) -> str:
     """The shell line Omarchy's terminal runs: mark the update, close the tray app and wait for it to go, run
     Omarchy's Update, then start Ghostwriter again. The traps start it again too if the terminal is closed or the
     update is stopped partway, and the update's own result is what the terminal reports."""
-    marker = shlex.quote(str(tray_icon.STATUS_PATH.parent / UPDATING_MARKER))
-    restart = f'rm -f "$updating"; {_RESTART}'
-    parts = [f"updating={marker}", 'mkdir -p "$(dirname "$updating")"', 'touch "$updating"',
+    state = tray_icon.STATUS_PATH.parent
+    updating, starting = (shlex.quote(str(state / marker)) for marker in (UPDATING_MARKER, STARTING_MARKER))
+    # Marked as starting before the update's own mark goes, so a dictation key pressed in between starts no second copy.
+    restart = f'touch "$starting"; rm -f "$updating"; {_RESTART}'
+    parts = [f"updating={updating}", f"starting={starting}", 'mkdir -p "$(dirname "$updating")"', 'touch "$updating"',
              f"trap '{restart}; exit 129' HUP", f"trap '{restart}; exit 130' INT", f"trap '{restart}; exit 143' TERM"]
     if tray:
         parts += [f"kill -INT {tray}", f"for _ in $(seq 50); do kill -0 {tray} 2>/dev/null || break; sleep 0.1; done"]
@@ -68,7 +71,8 @@ def update_command(tray: int | None) -> str:
 
 def _tray_pid() -> int | None:
     """The running Ghostwriter, from the status file it keeps for Omarchy's panel. The window asks for updates too,
-    and it's the tray app that has to close. The file is rewritten in place, so a half-written read is tried again."""
+    and it's the tray app that has to close, so the process has to be `-m ghostwriter` exactly, not the window's
+    `-m ghostwriter.window`. The file is rewritten in place, so a half-written read is tried again."""
     for _ in range(5):
         try:
             status = json.loads(tray_icon.STATUS_PATH.read_text(encoding="utf-8"))
@@ -81,7 +85,7 @@ def _tray_pid() -> int | None:
         return None
     try:
         pid = int(status["pid"])
-        alive = status.get("state") != "stopped" and b"-m\0ghostwriter" in Path(f"/proc/{pid}/cmdline").read_bytes()
+        alive = status.get("state") != "stopped" and b"-m\0ghostwriter\0" in Path(f"/proc/{pid}/cmdline").read_bytes()
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return pid if alive else None

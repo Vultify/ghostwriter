@@ -400,14 +400,16 @@ def _run() -> None:
     tray.on_change = apply_settings
     apply_settings()
     indicator.start()
-    dictation.start()
-    if sys.platform == "linux":  # its panel in Omarchy's bar and its row in Omarchy's menu, in the background
+    if sys.platform == "linux":
+        # Its panel in Omarchy's bar and its row in Omarchy's menu, in the background. Before the hotkey, which on a
+        # new install can't work until Ghostwriter is picked from that row.
         from ghostwriter.linux import omarchy_setup
         threading.Thread(target=omarchy_setup.set_up, name="Omarchy setup", daemon=True).start()
+    dictation.start()
     tray.set_state(State.READY)
     startup.write(model="ready", engine=engine, device=speech.device, has_nvidia=has_nvidia)
     log.info("Ready. Hold %s to talk, or double tap it for hands free.", settings.hotkey)
-    notice = ready_notice(settings.hotkey, first_run, speech.device, last_device)
+    notice = ready_notice(settings.hotkey, first_run, speech.device, last_device, system_hotkey.start_notice())
     if notice:
         tray.notify(notice)
     desktop_keys = system_hotkey.desktop_keys()
@@ -430,11 +432,15 @@ def _run() -> None:
         log.info("Stopped.")
 
 
-def ready_notice(hotkey: str, first_run: bool, device: str, last_device: str | None) -> str | None:
-    """What to pop up once Whisper is ready: a welcome after the first download, and a warning the first time
-    Ghostwriter has to run on the processor. It's one notification because a second would replace the first."""
+def ready_notice(hotkey: str, first_run: bool, device: str, last_device: str | None,
+                 hotkey_notice: str | None = None) -> str | None:
+    """What to pop up once Whisper is ready: a welcome after the first download, or the hotkey's own notice while it
+    can't work yet, and a warning the first time Ghostwriter has to run on the processor. It's one notification
+    because a second would replace the first."""
     notices = []
-    if first_run:
+    if hotkey_notice:
+        notices.append(hotkey_notice)
+    elif first_run:
         notices.append(f"Ready! Hold {hotkey} to talk, or double tap it for hands free.")
     if device == PROCESSOR and last_device != PROCESSOR:
         notices.append(SLOW_MESSAGE)
