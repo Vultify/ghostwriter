@@ -60,7 +60,7 @@ def test_windows_keeps_my_files_in_the_program_folder_and_linux_in_my_data_folde
     found = subprocess.run([sys.executable, "-c", "from ghostwriter import paths; print(paths.USER_DIR); "
                             "print(paths.SETTINGS_PATH.parent == paths.LOG_DIR.parent == paths.USER_DIR)"],
                            cwd=paths.PROJECT, env=environment, capture_output=True, text=True, check=True)
-    user_dir, together = found.stdout.split()
+    user_dir, together = found.stdout.splitlines()  # the folder can have a space in its name
     assert Path(user_dir) == (paths.PROJECT if sys.platform == "win32" else tmp_path / "ghostwriter")
     assert together == "True"
 
