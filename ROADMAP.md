@@ -125,7 +125,7 @@ Added 2026-11-12: music and videos get in the way of talking and thinking.
 - [x] Other apps fade to 10% of their own volume while Ghostwriter listens, and back after (Windows volume mixer, every speaker and headset)
 - [x] A choice in Settings: keep playing, 50%, 30%, 10% (the default), or mute
 - [x] Hands off an app whose volume I change mid dictation; volumes left down by a crash go back on the next start
-- Linux version: moved to Later for Linux
+- Linux version: done as Phase 13
 - **Checkpoint:** I dictate over music and videos for a day
 
 ## Version 1.6.0 released 2026-11-16
@@ -186,11 +186,11 @@ Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Oma
 - [x] On first start, Ghostwriter adds its bar panel and its row in Omarchy's dictation menu (a package can't write into my home folder)
 - [x] Check for updates on a package install points to Omarchy's Update instead of downloading over it
 - [x] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
-- [ ] Check the Windows build still works on my PC before release (the file move touches shared code)
-- [ ] Release 1.8.0 on GitHub, then publish the package to the AUR (my AUR account and SSH key), so `yay -S ghostwriter-dictation` installs it
+- [x] Check the Windows build still works on my PC before release (the file move touches shared code). Passed 2026-11-29: the tests, a 1.7.0 install updated with a copy of my real files, and a round of real dictation
+- [ ] Release 1.8.0 in this order, so nobody else can claim the package's name first: push the `v1.8.0` tag, publish the package to the AUR with the tag's checksum in place of `SKIP` (my AUR account and SSH key), check the AUR page names me as maintainer, then make the GitHub release, so `yay -S ghostwriter-dictation` installs it
 - **Checkpoint:** a fresh install with `yay -S ghostwriter-dictation` works, and Omarchy's Update brings it up to date
 
-## Version 1.8.0
+## Version 1.8.0 released 2026-11-29
 Linux on Omarchy: the Linux port (Phase 13) and the package.
 
 ## Later for Linux

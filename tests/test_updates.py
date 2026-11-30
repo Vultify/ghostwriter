@@ -5,7 +5,8 @@ import json
 
 import pytest
 
-from ghostwriter import app, updates
+from ghostwriter import __version__, app, updates
+from ghostwriter.paths import PROJECT
 
 
 @pytest.mark.parametrize(("latest", "current", "newer"), [
@@ -81,3 +82,11 @@ def test_a_git_checkout_is_never_overwritten(monkeypatch):
     tray = FakeTray()
     app.check_for_updates(tray)
     assert tray.messages == ["This copy of Ghostwriter is a git checkout, so update it with git pull instead."]
+
+
+def test_every_place_that_states_the_version_agrees():
+    """A release bumps these by hand. Check for updates compares the app's version with the package's on the AUR,
+    so a package left behind is never offered, and one bumped alone is offered again after every update."""
+    assert f"\npkgver={__version__}\n" in (PROJECT / "packaging" / "arch" / "PKGBUILD").read_text(encoding="utf-8")
+    assert f"\nVersion {__version__}" in (PROJECT / "README.md").read_text(encoding="utf-8")
+    assert f"\n## [{__version__}] - " in (PROJECT / "CHANGELOG.md").read_text(encoding="utf-8")

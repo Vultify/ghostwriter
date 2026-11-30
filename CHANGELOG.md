@@ -6,22 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-29
+
+Ghostwriter comes to Linux: it installs on Omarchy as an Arch package, with its own panel in the bar. On every system, dictionary fixes see past a stray comma and the first dictation with whisper.cpp is quicker.
+
 ### Added
 - Ghostwriter installs on Omarchy as an Arch package, `ghostwriter-dictation`, with its own Python and speech engine inside, so Omarchy's Update keeps it up to date. Check for updates on the package opens Omarchy's Update, which closes Ghostwriter, updates it with the rest of your system, and starts it again. Everything you see is still called Ghostwriter; only the package and its command, `ghostwriter-dictation`, have their own name, since Arch already has an app called ghostwriter (a Markdown editor).
 - whisper.cpp builds on Linux with `scripts/build_whisper_cpp.sh`. It includes processor code for every generation of x86 processor and picks the best one at startup, so it also runs on budget chips without AVX.
 - The hotkey works on Linux. Ghostwriter reads presses and releases straight from every keyboard, including ones plugged in or paired later, so it works on any desktop. It needs the user in the `input` group, and says so if they aren't. Keyboard layouts where Right Alt is AltGr get Right Ctrl by default, like on Windows.
 - Pasting works on Linux with Hyprland. Hyprland presses Ctrl+V, or Ctrl+Shift+V in terminals, so it works in every app, older X11 ones like games included. The dictated text stays out of clipboard history, and the old clipboard comes back afterward (images included; formatted text comes back as plain text).
 - History on Linux names the app each dictation went into, from the app's launcher entry. Web apps get their own name (WhatsApp, not Chromium), and Steam games their title.
-- Ghostwriter starts on Linux, with the ghost in the desktop's tray and its full menu, opened with a left click (on Omarchy it's behind the arrow in the bar unless you pin it). Message boxes, light and dark mode, the start and stop sounds, and one copy at a time work there too.
+- Ghostwriter starts on Linux, with the ghost in the desktop's tray and its full menu, opened with a left click (on Omarchy its panel in the bar takes the tray icon's place). Message boxes, light and dark mode, the start and stop sounds, and one copy at a time work there too.
 - On Linux, a Dictation switch in the tray menu and on Omarchy's panel turns dictation off without quitting, so the hotkey works as a normal key (handy in games). A recording in progress still gets typed out, and the ghost fades while it's off.
 - The app window works on Linux (it needs WebKitGTK, `webkit2gtk-4.1`). The desktop draws its frame, it floats centered on Hyprland like Omarchy's own utility windows, and opening it again brings it to the front. It calls the system Omarchy on Omarchy and Linux elsewhere, as in "Omarchy default" for the mic.
-- On Linux, Ghostwriter can be in the app launcher with its ghost icon (`python -m ghostwriter.linux.shortcuts` adds it, and the Linux installer will run that), and Start at login works: it starts in the bar when you log in, without opening the window. Both are standard desktop entries, so they work on Omarchy, GNOME, and KDE alike.
+- On Linux, Ghostwriter can be in the app launcher with its ghost icon (the package adds it, and a git checkout adds it with `python -m ghostwriter.linux.shortcuts`), and Start at login works: it starts in the bar when you log in, without opening the window. Both are standard desktop entries, so they work on Omarchy, GNOME, and KDE alike.
 - Pick a mic on Linux, from the tray menu, Omarchy's panel, or Settings, under the same names the desktop's sound settings use. If the picked mic is unplugged, Ghostwriter records from the system's default mic instead.
 - Lowering other sounds while listening works on Linux. Music and videos fade to a share of their own volume while you talk and come back after, through PipeWire, so it covers every speaker and headset. An app playing several sounds, like a browser with two tabs going, keeps each at its own share, and volumes a crash left down go back on the next start, like on Windows.
 - The listening pill works on Linux, at the bottom center of the screen you're on, with the same live mic level, typing dots, and stop square as on Windows. It never takes the keyboard and lets clicks through. It needs `gtk4-layer-shell`, and works on Omarchy, KDE, and other desktops with overlay layers; GNOME has none, so it doesn't show there yet.
 - On Omarchy, Ghostwriter has its own panel in the bar, in Omarchy's style. The ghost turns red while it listens, and a click opens the Dictation switch, switches for sounds, the listening pill, lowering other sounds, and history, and the hotkey. Right click opens the app. Ghostwriter puts it in the bar by itself, in place of its tray icon, the first time it starts on Omarchy, and adds itself to Omarchy's dictation menu. Take the panel out of the bar and it stays out.
 - On Linux, History's app icons are the ones the app's launcher entry names, from your icon theme, so web apps and Steam games get theirs too.
-- On Omarchy, Ghostwriter can be the dictation app: pick it in Omarchy's menu under Setup > Defaults > Dictation. Omarchy's own dictation keys then run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free. They work without the `input` group, and if Ghostwriter isn't running, a press starts it in the bar. The tray menu, Omarchy's panel, and Settings show Omarchy's keys instead of the hotkey picker. `python -m ghostwriter.linux.shortcuts` adds Ghostwriter to that menu, along with a `ghostwriter` command.
+- On Omarchy, Ghostwriter can be the dictation app: pick it in Omarchy's menu under Setup > Defaults > Dictation. Omarchy's own dictation keys then run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free. They work without the `input` group, and if Ghostwriter isn't running, a press starts it in the bar. On a new install where Ghostwriter can't read the keyboard, it starts anyway and tells you to pick it there, instead of stopping to ask for the `input` group. The tray menu, Omarchy's panel, and Settings show Omarchy's keys instead of the hotkey picker. The package adds Ghostwriter to that menu the first time it starts; a git checkout adds it with `python -m ghostwriter.linux.shortcuts`, along with a `ghostwriter` command.
 
 ### Changed
 - Dictionary fixes also match when Whisper puts a comma between the words, so `cloud code -> Claude Code` fixes "Cloud, Code." too. A period still ends the match, so a fix never joins two sentences.
@@ -182,7 +186,8 @@ The first release: local, unlimited dictation that replaces Wispr Flow for my da
 - A log at `logs/ghostwriter.log`, one copy running at a time, and an error message if it can't start.
 - Tests for the clipboard, hotkey, mic, dictionary, lock mode, settings, and the full dictation loop.
 
-[Unreleased]: https://github.com/Vultify/ghostwriter/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Vultify/ghostwriter/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Vultify/ghostwriter/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Vultify/ghostwriter/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Vultify/ghostwriter/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Vultify/ghostwriter/compare/v1.4.0...v1.5.0

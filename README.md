@@ -6,9 +6,11 @@ Hold a hotkey, talk, let go, and the text appears wherever the cursor is.
 
 ## Status
 
-Version 1.7.0. It's what I use every day instead of Wispr Flow. See [CHANGELOG.md](CHANGELOG.md) for what's in it and [ROADMAP.md](ROADMAP.md) for what's next.
+Version 1.8.0, for Windows and for Linux on Omarchy. It's what I use every day instead of Wispr Flow. See [CHANGELOG.md](CHANGELOG.md) for what's in it and [ROADMAP.md](ROADMAP.md) for what's next.
 
 ## Install
+
+### Windows
 
 Open **PowerShell** and paste:
 
@@ -23,6 +25,18 @@ That downloads the latest version into a `Ghostwriter` folder in your user folde
 **Without the command:** click **Code**, then **Download ZIP** on GitHub, unzip it wherever you want Ghostwriter to live, and double click **install.bat** in that folder.
 
 Ghostwriter runs on any graphics card. NVIDIA cards use faster-whisper; AMD, Intel, and graphics built into the processor use whisper.cpp, and skip the 1.3 GB of NVIDIA-only files. If an install gets interrupted, running it again picks up where it left off.
+
+### Omarchy (Linux)
+
+Ghostwriter is in the AUR as `ghostwriter-dictation`. Only the package has its own name, since Arch already has an app called ghostwriter (a Markdown editor):
+
+```
+yay -S ghostwriter-dictation
+```
+
+Start **Ghostwriter** from Omarchy's app launcher. The first start puts its panel in the bar and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
+
+Omarchy's Update keeps it up to date with the rest of your system. It dictates with whisper.cpp on every graphics card, and your settings, dictionary, and history live in `~/.local/share/ghostwriter`. The rest of this page is written for Windows. The features are the same on Omarchy; where it says Start menu or tray, think app launcher and bar.
 
 ## Usage
 
@@ -47,7 +61,7 @@ For longer stretches, **double tap the hotkey** to lock recording on and talk ha
 
 ## The window
 
-- **Home:** your hotkey, a box to try dictating in, today's word and dictation counts, your latest dictations, and quick switches for sounds, hands free, and the mic
+- **Home:** your hotkey with a mic test, your word and dictation counts, your latest dictations, and quick switches for sounds, hands free, and the mic
 - **History:** everything you've dictated, grouped by day, with search, a filter for each app you use most, and a copy button on each one
 - **Dictionary:** add and remove words and fixes
 - **Settings:** hotkey, hands free and when it stops, microphone with a live test meter, speech model (and on PCs with an NVIDIA card, a choice of engine), light or dark theme (or follow Windows), six sound styles to pick from (or no sound), the listening pill on or off, how loud other sounds play while you talk (keep playing, 50%, 30%, 10%, or mute), start with Windows, saving history on or off, and buttons to open the log and the folder
