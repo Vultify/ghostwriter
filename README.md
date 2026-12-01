@@ -34,7 +34,7 @@ Ghostwriter is in the AUR as `ghostwriter-dictation`. Only the package has its o
 yay -S ghostwriter-dictation
 ```
 
-Start **Ghostwriter** from Omarchy's app launcher. The first start puts its panel in the bar and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
+Start **Ghostwriter** from Omarchy's app launcher. The first start downloads the speech model (about 0.6 GB, one time only), puts its panel in the bar, and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
 
 Omarchy's Update keeps it up to date with the rest of your system. It dictates with whisper.cpp on every graphics card, and your settings, dictionary, and history live in `~/.local/share/ghostwriter`. The rest of this page is written for Windows. The features are the same on Omarchy; where it says Start menu or tray, think app launcher and bar.
 
