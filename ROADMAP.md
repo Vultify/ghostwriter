@@ -202,4 +202,3 @@ Linux on Omarchy: the Linux port (Phase 13) and the package.
 - macOS (Apple chips only): needs a Mac to test on, and Apple's $99 a year developer program to avoid "unidentified developer" warnings. Shares the window, dictionary, history, sounds, and whisper.cpp (Metal); rebuilds the hotkey (Fn/Globe works on Mac), paste, pill, menu bar icon, start at login, installer, and permission prompts. Step one, doable on Windows: split the Windows-only code from the shared code (done in Phase 13).
 - winget (`winget install Vultify.Ghostwriter`), which needs a setup .exe and Microsoft's review
 - A real setup wizard (.exe) for people who want a classic installer
-- Let Jarvis use Ghostwriter as its ears
