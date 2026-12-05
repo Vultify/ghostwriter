@@ -8,7 +8,7 @@ Ghostwriter installs like a normal app on both systems, from one prebuilt releas
 
 | | Windows | Linux (Omarchy) |
 |---|---|---|
-| Download from my site or GitHub | `Ghostwriter-Setup-<version>.exe` | `Ghostwriter-<version>-x86_64.AppImage` |
+| Download from my site or GitHub | `Ghostwriter-Setup.exe` | `Ghostwriter-x86_64.AppImage` |
 | Install by command | winget (later, optional) | `yay -S ghostwriter-dictation-bin` (once AUR registration reopens) |
 
 The one-line PowerShell command and `install.bat` stop being how people install: they look like a developer setup, and they leave a developer-style folder behind.
@@ -24,6 +24,7 @@ The one-line PowerShell command and `install.bat` stop being how people install:
 ## Windows: setup .exe
 
 - Made with **Inno Setup** (free, the standard tool), from a script in `scripts/`.
+- The file names carry no version (decided 2026-12-05), so `releases/latest/download/Ghostwriter-Setup.exe` is one link that always works. The version lives inside: the .exe's file properties, the setup screens, and Installed apps.
 - Inside: Python 3.11, the exact packages from `requirements-windows.lock`, Ghostwriter, and whisper.cpp. Size to be measured (a guess is 100 to 200 MB).
 - Installs **per user, no admin prompt**, into `%LOCALAPPDATA%\Programs\Ghostwriter` (like VS Code and Discord).
 - My files (settings, dictionary, history, logs, app icons) move to `%APPDATA%\Ghostwriter`, the way Linux moved them to `~/.local/share/ghostwriter`. Reuse `user_files.move_into_place`.
