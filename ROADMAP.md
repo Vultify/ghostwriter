@@ -187,7 +187,7 @@ Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Oma
 - [x] Check for updates on a package install points to Omarchy's Update instead of downloading over it
 - [x] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
 - [x] Check the Windows build still works on my PC before release (the file move touches shared code). Passed 2026-11-29: the tests, a 1.7.0 install updated with a copy of my real files, and a round of real dictation
-- [ ] Release 1.8.0 in this order, so nobody else can claim the package's name first: push the `v1.8.0` tag, publish the package to the AUR with the tag's checksum in place of `SKIP` (my AUR account and SSH key), check the AUR page names me as maintainer, then make the GitHub release, so `yay -S ghostwriter-dictation` installs it
+- [ ] Release 1.8.0 in this order, so nobody else can claim the package's name first: push the `v1.8.0` tag, publish the package to the AUR with the tag's checksum in place of `SKIP` (my AUR account and SSH key), check the AUR page names me as maintainer, try Check for updates on a local build that calls itself older (`GHOSTWRITER_AS_VERSION=1.7.9 JOBS=4 scripts/build_package.sh`), then make the GitHub release, so `yay -S ghostwriter-dictation` installs it. `scripts/prepare_aur.sh` puts the tag's checksum in and writes the AUR's `.SRCINFO`
 - **Checkpoint:** a fresh install with `yay -S ghostwriter-dictation` works, and Omarchy's Update brings it up to date
 
 ## Version 1.8.0 released 2026-11-29

@@ -10,8 +10,8 @@ pkgdesc="Ghostwriter: hold a key, talk, and the text lands where you're typing (
 arch=('x86_64')
 url="https://github.com/Vultify/ghostwriter"
 license=('MIT')
-depends=(cairo gdk-pixbuf2 glib2 gtk3 gtk4 gtk4-layer-shell hyprland jq libpulse libxkbcommon portaudio
-         vulkan-driver vulkan-icd-loader webkit2gtk-4.1 wl-clipboard xdg-utils)
+depends=(cairo gdk-pixbuf2 glib2 gobject-introspection-runtime gtk3 gtk4 gtk4-layer-shell hicolor-icon-theme hyprland
+         jq libpulse libxkbcommon portaudio vulkan-driver vulkan-icd-loader webkit2gtk-4.1 wl-clipboard xdg-utils)
 makedepends=(cmake gcc pkgconf shaderc spirv-headers uv vulkan-headers)
 # Ghostwriter brings its own Python, already built; stripping or link-time optimizing it and whisper.cpp only risks
 # breaking them.
