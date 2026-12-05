@@ -142,13 +142,23 @@ Added 2026-11-17: my mockups for each page, to make the window more eye catching
 - [ ] Linux: check every page there
 
 ## Speech model tiers (Phantom, Spirit, Wisp)
-Planned 2026-11-18; the full plan is in [plans/model-tiers.md](plans/model-tiers.md). Three tiers named by how strong the PC is replace the engine picker, Ghostwriter picks one on its own, and whisper.cpp becomes the only engine.
-- [ ] Check first: q8_0 on built-in graphics, the best small model for Wisp, and accuracy against hand-checked transcripts of my own recordings
+Planned 2026-11-18, tiers settled 2026-12-05; the full plan is in [plans/model-tiers.md](plans/model-tiers.md). Next up, before the installers below. Three tiers named by how strong the PC is replace the engine picker, Ghostwriter picks one on its own, and whisper.cpp becomes the only engine.
+- [x] Check first: q8_0 on built-in graphics, the best small model for Wisp, and accuracy against hand-checked transcripts of my own recordings (2026-11-28)
 - [ ] whisper.cpp everywhere: remove faster-whisper and the NVIDIA-only downloads
-- [ ] Tiers saved in settings (`tier`), with Phantom (full size), Spirit (q8_0), and Wisp (small model)
+- [ ] Tiers saved in settings (`tier`), with Phantom (full size), Spirit (q5_0), and Wisp (base.en)
 - [ ] First run: NVIDIA goes straight to Phantom; other PCs start on Wisp, take a speed test, and move up in the background when they're fast enough; a failed run drops a tier, and a PC too weak for Wisp says so
 - [ ] Settings shows the three tiers with a line each, Recommended on the picked one, and details behind an ⓘ
 - **Checkpoint:** the 4090 picks Phantom, a laptop with built-in graphics picks Spirit or Wisp, and dictation feels instant on both
+
+## Real installers (setup .exe and AppImage), then 2.0.0
+Planned 2026-12-05; the full plan is in [plans/installers.md](plans/installers.md). Ghostwriter installs like a normal app from one prebuilt release: a setup .exe on Windows and an AppImage on Linux, with winget and the AUR as the command-line ways in later.
+- [ ] Windows setup .exe (Inno Setup, per user, no admin), my files in `%APPDATA%\Ghostwriter`, listed in Installed apps with Uninstall
+- [ ] Check for updates on Windows runs the newest setup .exe; `get.ps1` becomes a bridge for 1.7.0 copies
+- [ ] `install.bat` becomes a developer-only setup; the README drops the one-line command
+- [ ] Linux AppImage (newer runtime, no fuse2), tested on a fresh Omarchy install; Check for updates swaps in the new file
+- [ ] Release 2.0.0: the Linux port, the tiers, and both installers, after my Windows check
+- [ ] Later: `ghostwriter-dictation-bin` on the AUR once registration reopens, and winget if I want it
+- **Checkpoint:** a fresh install from each download works, and Check for updates moves each to a newer build
 
 ## Version 1.7.0 released 2026-11-22
 The fresh app window from my mockups, app icons, totals and single deletes in History, an editable Dictionary with import and export, and settings that no longer reset or lose changes.
@@ -187,11 +197,11 @@ Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Oma
 - [x] Check for updates on a package install points to Omarchy's Update instead of downloading over it
 - [x] Build and install the package here with `makepkg -si`, then use it for Checkpoint 13
 - [x] Check the Windows build still works on my PC before release (the file move touches shared code). Passed 2026-11-29: the tests, a 1.7.0 install updated with a copy of my real files, and a round of real dictation
-- [ ] Release 1.8.0 in this order, so nobody else can claim the package's name first: push the `v1.8.0` tag, publish the package to the AUR with the tag's checksum in place of `SKIP` (my AUR account and SSH key), check the AUR page names me as maintainer, try Check for updates on a local build that calls itself older (`GHOSTWRITER_AS_VERSION=1.7.9 JOBS=4 scripts/build_package.sh`), then make the GitHub release, so `yay -S ghostwriter-dictation` installs it. `scripts/prepare_aur.sh` puts the tag's checksum in and writes the AUR's `.SRCINFO`
+- [ ] ~~Release 1.8.0 through the AUR~~ Postponed 2026-12-05: AUR registration is still closed, so the Linux port ships in 2.0.0 with the AppImage, and the AUR gets a `-bin` package later (see Real installers above). `scripts/prepare_aur.sh` and the `GHOSTWRITER_AS_VERSION` trick still apply then
 - **Checkpoint:** a fresh install with `yay -S ghostwriter-dictation` works, and Omarchy's Update brings it up to date
 
-## Version 1.8.0 released 2026-11-29
-Linux on Omarchy: the Linux port (Phase 13) and the package.
+## Version 1.8.0 (never released)
+Linux on Omarchy: the Linux port (Phase 13) and the package. Rolled into 2.0.0 on 2026-12-05.
 
 ## Later for Linux
 - Offer Ghostwriter to Omarchy itself: `omarchy-install-dictation-ghostwriter` in their dictation list, and the package in their repo next to Superwhisper's
@@ -200,5 +210,3 @@ Linux on Omarchy: the Linux port (Phase 13) and the package.
 
 ## Later
 - macOS (Apple chips only): needs a Mac to test on, and Apple's $99 a year developer program to avoid "unidentified developer" warnings. Shares the window, dictionary, history, sounds, and whisper.cpp (Metal); rebuilds the hotkey (Fn/Globe works on Mac), paste, pill, menu bar icon, start at login, installer, and permission prompts. Step one, doable on Windows: split the Windows-only code from the shared code (done in Phase 13).
-- winget (`winget install Vultify.Ghostwriter`), which needs a setup .exe and Microsoft's review
-- A real setup wizard (.exe) for people who want a classic installer
