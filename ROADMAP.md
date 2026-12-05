@@ -148,7 +148,7 @@ Planned 2026-11-18, tiers settled 2026-12-05; the full plan is in [plans/model-t
 - [x] Tiers saved in settings (`tier`), with Phantom (full size), Spirit (q5_0), and Wisp (base.en)
 - [x] First run: NVIDIA goes straight to Phantom; other PCs start on Wisp, take a speed test, and move up in the background when they're fast enough; a failed run drops a tier, and a PC too weak for Wisp says so
 - [x] Settings shows the three tiers with a line each and Recommended on the picked one (the Model, Runs on, and Size list stays, for the tier in use, instead of an ⓘ)
-- **Checkpoint:** the 4090 picks Phantom, a laptop with built-in graphics picks Spirit or Wisp, and dictation feels instant on both
+- **Checkpoint:** the 4090 picks Phantom, built-in graphics (my i9's UHD 770) picks Wisp, and dictation feels instant on both
 
 ## Real installers (setup .exe and AppImage), then 2.0.0
 Planned 2026-12-05; the full plan is in [plans/installers.md](plans/installers.md). Ghostwriter installs like a normal app from one prebuilt release: a setup .exe on Windows and an AppImage on Linux, with winget and the AUR as the command-line ways in later.

@@ -50,7 +50,7 @@ When registration reopens, publish `ghostwriter-dictation-bin`, which installs t
 ## Testing
 
 - Windows: fresh install on my PC, the 1.7.0 copy updating through the `get.ps1` bridge with a copy of my real files, uninstall (keep and don't keep my files), Check for updates from one build to a newer one.
-- Linux: the AppImage on a fresh Omarchy install, on this PC (NVIDIA), and on the laptop (window and pill only; it can't run Whisper).
+- Linux: the AppImage on a fresh Omarchy install, on my main PC with NVIDIA and again forced onto its built-in Intel graphics.
 - A friend's AMD or Intel PC still needs a try.
 
 ## Docs

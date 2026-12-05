@@ -58,7 +58,7 @@ The welcome screen says what it picked, for example "Picked Spirit for this PC."
 
 ## Testing
 
-- My RTX 4090 desktop picks Phantom. A laptop or built-in graphics picks Spirit or Wisp, depending on the speed test. My Omarchy laptop gets the too-weak message.
+- My RTX 4090 desktop picks Phantom. A laptop or built-in graphics picks Spirit or Wisp, depending on the speed test.
 - If a friend has an older NVIDIA card (a laptop GPU or GTX 10 series), dictate on it once, since faster-whisper won't be there to fall back on.
 - Tests for picking a tier, the speed test's choice, dropping a tier after a failure, and old settings files loading cleanly.
 
