@@ -19,7 +19,7 @@ The one-line PowerShell command and `install.bat` stop being how people install:
 - **Unsigned for now.** New users see Windows' SmartScreen warning (More info, Run anyway). Signing can be added later without changing anything else.
 - **The speech model still downloads on first run**, since the tier depends on the PC.
 - **Built on my own machines by scripts**, like whisper.cpp: the .exe on my Windows PC, the AppImage on Omarchy. Never in GitHub Actions.
-- My site's download button links to GitHub's `releases/latest/download/...` address, which always serves the newest release.
+- vultify.dev's download buttons link to GitHub's `releases/latest/download/Ghostwriter-Setup.exe` and `.../Ghostwriter-x86_64.AppImage`, which always serve the newest release. The buttons are built in the vultify.dev project.
 
 ## Windows: setup .exe
 
