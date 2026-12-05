@@ -83,6 +83,7 @@ def test_settings_recommends_the_tier_ghostwriter_picked_and_picking_it_means_au
     assert (state["settings"]["tier"], state["tier"]) == ("auto", "spirit")
 
 
+@needs_mic
 def test_the_mic_test_opens_the_mic_and_reports_its_level(api):
     assert api.start_mic_test()
     time.sleep(0.3)
