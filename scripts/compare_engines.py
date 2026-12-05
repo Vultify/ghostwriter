@@ -32,23 +32,22 @@ from ghostwriter.audio import SAMPLE_RATE  # noqa: E402
 from ghostwriter.dictionary import DictionaryFile  # noqa: E402
 from huggingface_hub import try_to_load_from_cache  # noqa: E402
 
-from ghostwriter.models import (  # noqa: E402
-    FASTER_WHISPER_SYSTEM, REVISIONS, WHISPER_CPP_COMPRESSED, WHISPER_CPP_FULL, WHISPER_CPP_REPO)
+from ghostwriter.models import PHANTOM, REVISIONS, SPIRIT, WHISPER_CPP_REPO, WISP  # noqa: E402
 from ghostwriter.paths import RECORDINGS_DIR  # noqa: E402
 from ghostwriter.whisper_cpp import WhisperCpp, model_paths  # noqa: E402
 
 DRAFT_MODEL = "large-v3-turbo"
 
-# The candidates for each speech model tier: Phantom (full size), Spirit (q8_0), the q5_0 used today, and the small
-# models that might become Wisp. Loaded one at a time, so only one sits on the graphics card.
+# The three tiers' models, plus the others tried for them. Loaded one at a time, so only one sits on the graphics
+# card.
 WHISPER_CPP_MODELS = {
-    DRAFT_MODEL: WHISPER_CPP_FULL,
+    DRAFT_MODEL: PHANTOM.model,
     "large-v3-turbo q8_0": "ggml-large-v3-turbo-q8_0.bin",
-    "large-v3-turbo q5_0": WHISPER_CPP_COMPRESSED,
+    "large-v3-turbo q5_0": SPIRIT.model,
     "small": "ggml-small.bin",
     "small.en": "ggml-small.en.bin",
     "base": "ggml-base.bin",
-    "base.en": "ggml-base.en.bin",
+    "base.en": WISP.model,
 }
 
 
@@ -64,13 +63,8 @@ def engines(download: bool) -> dict:
     missing = [name for name, file in WHISPER_CPP_MODELS.items() if not downloaded(file)]
     if missing and not download:
         print(f"Skipping models that aren't on this PC yet: {', '.join(missing)} (--download gets them).")
-    found = {name: whisper_cpp_engine(file) for name, file in WHISPER_CPP_MODELS.items()
-             if download or name not in missing}
-    if FASTER_WHISPER_SYSTEM:
-        from ghostwriter.transcriber import Transcriber, gpu_available
-        if gpu_available():
-            found["faster-whisper"] = Transcriber
-    return found
+    return {name: whisper_cpp_engine(file) for name, file in WHISPER_CPP_MODELS.items()
+            if download or name not in missing}
 
 
 def read_wav(path: Path) -> np.ndarray:

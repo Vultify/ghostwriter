@@ -27,6 +27,7 @@ _player_lock = threading.Lock()
 _playing: "_Playback | None" = None  # the last sound started
 _quitting = False  # set as Ghostwriter quits, after which no sound starts
 _EXIT_WAIT_SECONDS = 2
+_NVIDIA_DRIVER = Path("/proc/driver/nvidia/version")  # there while NVIDIA's own driver runs the graphics card
 
 
 def prepare() -> None:
@@ -51,6 +52,12 @@ def claim_single_instance(name: str) -> bool:
         return False
     _held_names.append(lock)
     return True
+
+
+def has_nvidia_card(driver: Path = _NVIDIA_DRIVER) -> bool:
+    """Whether NVIDIA's own driver runs a graphics card here. A card on the open source nouveau driver doesn't count,
+    so it starts small and moves up after the speed test."""
+    return driver.exists()
 
 
 def open_path(path: Path) -> None:

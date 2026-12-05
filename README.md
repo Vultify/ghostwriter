@@ -18,13 +18,21 @@ Open **PowerShell** and paste:
 irm https://raw.githubusercontent.com/Vultify/ghostwriter/main/get.ps1 | iex
 ```
 
-That downloads the latest version into a `Ghostwriter` folder in your user folder, installs its own copy of Python and its packages inside that folder, adds Ghostwriter to the Start menu, and starts it. The first start opens a short welcome: it downloads the speech model (about 1.6 GB, or 0.6 GB without an NVIDIA card, one time only) with a progress bar, then lets you pick your hotkey and try it out.
+That downloads the latest version into a `Ghostwriter` folder in your user folder, installs its own copy of Python and its packages inside that folder, adds Ghostwriter to the Start menu, and starts it. The first start opens a short welcome: it downloads the speech model picked for your PC (0.15 to 1.6 GB, one time only) with a progress bar, then lets you pick your hotkey and try it out.
 
 **Updating:** right click the ghost in the tray and choose **Check for updates**, or run the same command again. Your dictionary, settings, and history are kept.
 
 **Without the command:** click **Code**, then **Download ZIP** on GitHub, unzip it wherever you want Ghostwriter to live, and double click **install.bat** in that folder.
 
-Ghostwriter runs on any graphics card. NVIDIA cards use faster-whisper; AMD, Intel, and graphics built into the processor use whisper.cpp, and skip the 1.3 GB of NVIDIA-only files. If an install gets interrupted, running it again picks up where it left off.
+Ghostwriter runs on any graphics card (NVIDIA, AMD, Intel, and graphics built into the processor) with whisper.cpp, and picks a speech model tier to match it:
+
+| Tier | For | Model | Download |
+|---|---|---|---|
+| **Phantom** | High-end PCs | Whisper large-v3-turbo | 1.6 GB |
+| **Spirit** | Laptops and mid-range PCs | Whisper large-v3-turbo, compressed | 0.6 GB |
+| **Wisp** | Older or low-power PCs | Whisper base.en | 0.15 GB |
+
+PCs with an NVIDIA card start on Phantom. Everything else starts on Wisp, so the first dictation works within a minute, then times itself on a short clip and moves up in the background while the next tier would still feel quick. You can pick a tier yourself in Settings. If an install gets interrupted, running it again picks up where it left off.
 
 ### Omarchy (Linux)
 
@@ -34,7 +42,7 @@ Ghostwriter is in the AUR as `ghostwriter-dictation`. Only the package has its o
 yay -S ghostwriter-dictation
 ```
 
-Start **Ghostwriter** from Omarchy's app launcher. The first start downloads the speech model (about 0.6 GB, one time only), puts its panel in the bar, and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
+Start **Ghostwriter** from Omarchy's app launcher. The first start downloads the speech model picked for your PC (0.15 to 1.6 GB, one time only), puts its panel in the bar, and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
 
 Omarchy's Update keeps it up to date with the rest of your system. It dictates with whisper.cpp on every graphics card, and your settings, dictionary, and history live in `~/.local/share/ghostwriter`. The rest of this page is written for Windows. The features are the same on Omarchy; where it says Start menu or tray, think app launcher and bar.
 
@@ -64,7 +72,7 @@ For longer stretches, **double tap the hotkey** to lock recording on and talk ha
 - **Home:** your hotkey with a mic test, your word and dictation counts, your latest dictations, and quick switches for sounds, hands free, and the mic
 - **History:** everything you've dictated, grouped by day, with search, a filter for each app you use most, and a copy button on each one
 - **Dictionary:** add and remove words and fixes
-- **Settings:** hotkey, hands free and when it stops, microphone with a live test meter, speech model (and on PCs with an NVIDIA card, a choice of engine), light or dark theme (or follow Windows), six sound styles to pick from (or no sound), the listening pill on or off, how loud other sounds play while you talk (keep playing, 50%, 30%, 10%, or mute), start with Windows, saving history on or off, and buttons to open the log and the folder
+- **Settings:** hotkey, hands free and when it stops, microphone with a live test meter, speech model tier (Phantom, Spirit, or Wisp, with the one Ghostwriter picked for your PC marked Recommended), light or dark theme (or follow Windows), six sound styles to pick from (or no sound), the listening pill on or off, how loud other sounds play while you talk (keep playing, 50%, 30%, 10%, or mute), start with Windows, saving history on or off, and buttons to open the log and the folder
 - **Check for updates** at the bottom of the sidebar
 
 The tray menu (right click the ghost) has the hotkey, mic, and sounds too, plus Quit. Changes apply right away and are saved to `settings.json`. The log is at `logs/ghostwriter.log`; it records how long each dictation took, never what you said. These files, your dictionary, and your history live in the Ghostwriter folder on Windows, and in `~/.local/share/ghostwriter` on Linux.
@@ -113,7 +121,7 @@ That puts the server in `.whisper-cpp\` and a zip in `.tools\`, which goes on th
 
 ## Package versions
 
-Installs get the exact package versions the tests passed with, from `requirements-windows.lock` (and `requirements-windows-nvidia.lock` on NVIDIA PCs), each package checked against its checksum. To move to newer packages, update the workshop's `.venv`, run the tests, then write new lock files from it:
+Installs get the exact package versions the tests passed with, from `requirements-windows.lock`, each package checked against its checksum. To move to newer packages, update the workshop's `.venv`, run the tests, then write a new lock file from it:
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\lock_requirements.ps1
@@ -121,7 +129,7 @@ powershell -ExecutionPolicy Bypass -File scripts\lock_requirements.ps1
 
 ## How it works
 
-- Speech to text: the Whisper large-v3-turbo model, run by [faster-whisper](https://github.com/SYSTRAN/faster-whisper) on NVIDIA cards, or by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) through Vulkan on any graphics card. whisper.cpp runs as a small local server that closes with Ghostwriter.
+- Speech to text: Whisper models (large-v3-turbo full size or compressed, or base.en, depending on the tier), run by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) through Vulkan on any graphics card. whisper.cpp runs as a small local server that closes with Ghostwriter.
 - A low level keyboard hook catches the hotkey (Right Alt by default) and hides it from the app in front
 - Pastes with the clipboard and Ctrl+V, then restores your clipboard and keeps dictations out of Win+V history
 - The mic only opens while you're dictating, and recording ends as soon as you go quiet after letting go
@@ -132,9 +140,9 @@ powershell -ExecutionPolicy Bypass -File scripts\lock_requirements.ps1
 ## Requirements
 
 - Windows 10 or 11
-- A graphics card: NVIDIA (built and tested on an RTX 4090), or AMD or Intel with Vulkan drivers. Graphics built into the processor work too, just slower: about 4 seconds per dictation on a basic Intel UHD 770. Without any usable graphics, Ghostwriter falls back to the processor and lets you know, but each dictation takes 10 seconds or more.
-- Without an NVIDIA card: a processor with AVX2 (most from 2013 on), which the whisper.cpp engine needs
-- Disk: about 4 GB with an NVIDIA card (2.4 GB in the Ghostwriter folder plus the 1.6 GB speech model), about 0.8 GB without (0.2 GB plus the 0.6 GB model)
+- A graphics card: NVIDIA (built and tested on an RTX 4090), or AMD or Intel with Vulkan drivers. Graphics built into the processor work too, on Wisp: about 0.6 s for a 6 second dictation on a basic Intel UHD 770. Without any usable graphics, Ghostwriter falls back to the processor and lets you know, but each dictation takes 10 seconds or more.
+- On Windows: a processor with AVX2 (most from 2013 on), which the whisper.cpp engine needs
+- Disk: about 0.2 GB for Ghostwriter plus the speech model, 0.15 to 1.6 GB depending on the tier
 
 ## License
 

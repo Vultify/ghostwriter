@@ -1,4 +1,4 @@
-"""Checkpoint 1: make a spoken test clip with the Windows voice, transcribe it, and time it."""
+"""Checkpoint 1: make a spoken test clip with the Windows voice, transcribe it with Phantom, and time it."""
 
 import subprocess
 import sys
@@ -8,7 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from ghostwriter.transcriber import Transcriber  # noqa: E402
+from ghostwriter import models  # noqa: E402
+from ghostwriter.audio import read_wav  # noqa: E402
+from ghostwriter.whisper_cpp import WhisperCpp, model_paths  # noqa: E402
 
 SENTENCE = "Hey, this is a quick test of Ghostwriter. Book the ceramic coating for Friday morning in Gloucester."
 TARGET_SECONDS = 0.5
@@ -32,17 +34,19 @@ def main() -> int:
     clip = Path(tempfile.gettempdir()) / "ghostwriter_smoke.wav"
     speak_to_wav(SENTENCE, clip)
 
-    start = time.perf_counter()
-    transcriber = Transcriber()
-    print(f"Model loaded in {time.perf_counter() - start:.1f}s")
-
-    transcriber.transcribe(str(clip))  # first pass warms up the GPU
-
-    start = time.perf_counter()
-    raw = transcriber.transcribe(str(clip))
-    elapsed = time.perf_counter() - start
-    with_vocab = transcriber.transcribe(str(clip), prompt=VOCABULARY)
+    audio = read_wav(clip)
     clip.unlink(missing_ok=True)
+    start = time.perf_counter()
+    transcriber = WhisperCpp(*model_paths(models.PHANTOM.model))
+    try:
+        print(f"Model loaded in {time.perf_counter() - start:.1f}s on {transcriber.device}")
+        transcriber.warm_up()
+        start = time.perf_counter()
+        raw = transcriber.transcribe(audio)
+        elapsed = time.perf_counter() - start
+        with_vocab = transcriber.transcribe(audio, prompt=VOCABULARY)
+    finally:
+        transcriber.close()
 
     print(f"Expected:        {SENTENCE}")
     print(f"Heard (raw):     {raw}")

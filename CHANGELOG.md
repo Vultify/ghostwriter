@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- Three speech model tiers replace the engine choice: Phantom (Whisper large-v3-turbo, 1.6 GB) for high-end PCs, Spirit (the compressed large-v3-turbo, 0.6 GB) for laptops and mid-range PCs, and Wisp (Whisper base.en, 0.15 GB) for older or low-power PCs. Ghostwriter picks one on its own: NVIDIA cards start on Phantom, everything else starts on Wisp, times it on a short clip, and moves up in the background while the next tier would still feel quick. A tier that fails or runs too slow drops to the one below and isn't tried again on that graphics card. Settings shows the three with Recommended on Ghostwriter's pick, and the welcome says which one it picked.
+- Every PC dictates with whisper.cpp, NVIDIA cards included. It matched faster-whisper's accuracy and speed on an RTX 4090.
+- Graphics built into the processor get Wisp, which heard a 6 second clip in about 0.6 s on an Intel UHD 770 (under Linux), where the compressed large model took about 6 s.
+
+### Removed
+- faster-whisper and its NVIDIA-only libraries, so installs on NVIDIA PCs are about 2.3 GB smaller. An update removes them from an existing install.
+
 ## [1.8.0] - 2026-11-29
 
 Ghostwriter comes to Linux: it installs on Omarchy as an Arch package, with its own panel in the bar. On every system, dictionary fixes see past a stray comma and the first dictation with whisper.cpp is quicker.

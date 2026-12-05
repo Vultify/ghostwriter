@@ -55,7 +55,7 @@ def test_tray_menu_changes_are_saved_and_reported(tmp_path):
     saved = json.loads(settings.path.read_text(encoding="utf-8"))
     assert saved == {"dictation": True, "hotkey": "Right Ctrl", "microphone": None, "sounds": False, "sound": "soft", "pill": True,
                      "other_sounds": 10, "hands_free": True, "hands_free_minutes": 15, "theme": "system",
-                     "history": True, "engine": "auto"}
+                     "history": True, "tier": "auto"}
     assert changes == ["Right Ctrl", "Right Ctrl"]
     tray.set_state(State.READY)
     assert "Right Ctrl" in tray._tray.title

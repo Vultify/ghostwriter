@@ -24,8 +24,8 @@ _USER_DIR = tempfile.mkdtemp(prefix="ghostwriter-tests-")
 os.environ["GHOSTWRITER_USER_DIR"] = _USER_DIR
 atexit.register(shutil.rmtree, _USER_DIR, ignore_errors=True)
 
+from ghostwriter import models
 from ghostwriter.dictionary import DictionaryFile
-from ghostwriter.transcriber import Transcriber, gpu_available
 
 WINDOWS = sys.platform == "win32"
 TEST_DICTIONARY = Path(__file__).resolve().parent / "dictionary.txt"
@@ -83,12 +83,17 @@ def keep_users_clipboard():
 
 @pytest.fixture(scope="session")
 def transcriber():
-    # Loaded once, and before any test window opens, so a window never sits frozen while Whisper loads.
-    if not gpu_available():
-        pytest.skip("faster-whisper only runs on Windows NVIDIA PCs")
-    model = Transcriber()
+    """The strongest tier already on this PC, run by whisper.cpp. Loaded once, and before any test window opens, so
+    a window never sits frozen while Whisper loads."""
+    from ghostwriter.whisper_cpp import WhisperCpp, model_paths
+
+    tier = next((tier for tier in models.TIERS if models.downloaded(tier.name)), None)
+    if not models.whisper_cpp_installed() or tier is None:
+        pytest.skip("whisper.cpp or a speech model isn't on this PC")
+    model = WhisperCpp(*model_paths(tier.model))
     model.warm_up()
-    return model
+    yield model
+    model.close()
 
 
 def fixed_dictionary() -> DictionaryFile:

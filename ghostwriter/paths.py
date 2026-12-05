@@ -26,12 +26,13 @@ DICTIONARY_DATES_PATH = USER_DIR / "dictionary-dates.json"  # when each entry wa
 HISTORY_PATH = USER_DIR / "history.db"  # personal, so it isn't in git
 APP_ICONS_DIR = USER_DIR / "app-icons"  # the icons of apps dictated into, for History
 STARTUP_PATH = USER_DIR / "startup.json"  # what the tray app is doing as it starts, for the window
+TIER_PATH = USER_DIR / "tier.json"  # the speech model tier Ghostwriter picked for this PC
 LOWERED_SOUNDS_PATH = USER_DIR / "lowered-sounds.json"  # other apps' volumes while turned down, to undo after a crash
-RECORDINGS_DIR = USER_DIR / "recordings"  # dictations kept for comparing engines, only when asked to
+RECORDINGS_DIR = USER_DIR / "recordings"  # dictations kept for comparing models, only when asked to
 LOG_DIR = USER_DIR / "logs"
 LOG_PATH = LOG_DIR / "ghostwriter.log"
 WINDOW_LOG_PATH = LOG_DIR / "window.log"
-WHISPER_CPP_DIR = PROJECT / ".whisper-cpp"  # the speech engine for graphics cards that aren't NVIDIA
+WHISPER_CPP_DIR = PROJECT / ".whisper-cpp"  # the speech engine, for every graphics card
 WHISPER_SERVER = WHISPER_CPP_DIR / ("whisper-server.exe" if sys.platform == "win32" else "whisper-server")
 WEB_DATA_DIR = USER_DIR / ".webview"  # the app window's scratch space, cleared on every start
 # The Python this copy runs on: its .venv in a git checkout, and otherwise the one it was started with, like the
@@ -40,3 +41,4 @@ _VENV_PYTHON = PROJECT / ".venv" / "bin" / "python"
 PYTHON = _VENV_PYTHON if _VENV_PYTHON.exists() else Path(sys.executable)
 UI_DIR = Path(__file__).resolve().parent / "ui"
 ICON_PATH = Path(__file__).resolve().parent / "assets" / "ghostwriter.ico"
+SPEED_TEST_CLIP = Path(__file__).resolve().parent / "assets" / "speed-test.wav"  # timed to pick a tier

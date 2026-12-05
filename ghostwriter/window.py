@@ -8,7 +8,6 @@ Start it with: python -m ghostwriter.window
 
 import hashlib
 import logging
-import subprocess
 from pathlib import Path
 
 from ghostwriter import __version__, app_icons, models, sounds, startup, updates, user_files
@@ -16,18 +15,18 @@ from ghostwriter.audio import loudness
 from ghostwriter.dictionary import AddedDates, DictionaryFile, entry_key, fix_line
 from ghostwriter.history import FILTER_APPS, MENU_APPS, PAGE_SIZE, History
 from ghostwriter.paths import (APP_ICONS_DIR, DICTIONARY_DATES_PATH, DICTIONARY_PATH, HISTORY_PATH, ICON_PATH,
-                               LOG_PATH, OWN_APP, SETTINGS_PATH, STARTUP_PATH, UI_DIR, USER_DIR, WEB_DATA_DIR,
-                               WINDOW_LOG_PATH)
+                               LOG_PATH, OWN_APP, SETTINGS_PATH, STARTUP_PATH, TIER_PATH, UI_DIR, USER_DIR,
+                               WEB_DATA_DIR, WINDOW_LOG_PATH)
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import HANDS_FREE_MINUTES, HOTKEYS, OTHER_SOUNDS, Settings
-from ghostwriter.system import app_window, desktop, hotkey, processes, shortcuts
+from ghostwriter.system import app_window, desktop, hotkey, shortcuts
+from ghostwriter.tiers import TierPicker
 from ghostwriter.whisper_cpp import PROCESSOR
 
 TITLE = "Ghostwriter"
 WIDTH, HEIGHT = 1360, 920  # roomy enough that every page fits without wrapping, on screens big enough for it
 MIN_WIDTH, MIN_HEIGHT = 940, 640
 INSTANCE_NAME = "GhostwriterWindow"
-MODEL_LABEL = "Whisper large-v3-turbo"
 BACKGROUNDS = {"dark": "#0C1014", "light": "#F4F5F6"}  # shown before the page paints, so it never flashes white
 
 log = logging.getLogger("ghostwriter.window")
@@ -40,13 +39,14 @@ class Api:
     def __init__(self, settings_path: Path = SETTINGS_PATH, dictionary_path: Path = DICTIONARY_PATH,
                  history_path: Path = HISTORY_PATH, startup_path: Path = STARTUP_PATH,
                  login_folder: Path | None = None, icons_folder: Path = APP_ICONS_DIR,
-                 dates_path: Path = DICTIONARY_DATES_PATH) -> None:
+                 dates_path: Path = DICTIONARY_DATES_PATH, tier_path: Path = TIER_PATH) -> None:
         self._settings_path = settings_path
         self._icons_folder = icons_folder
         self._dictionary = DictionaryFile(dictionary_path)
         self._dates = AddedDates(dates_path)
         self._history = History(history_path)
         self._startup_path = startup_path
+        self._tier_path = tier_path
         self._login_folder = login_folder  # where the start at login shortcut goes; None is the system's own
         self._mic_test: Recorder | None = None
         # The tray app is downloading the speech model for a new install, so open on the welcome.
@@ -54,9 +54,7 @@ class Api:
         self._first_run = status.get("model") == "downloading" and status.get("first_run", False)
         self._window = None
         self._maximized = False
-        self._nvidia: str | None = None
-        self._nvidia_checked = False
-        self._tray_has_nvidia: bool | None = None  # the tray app's last answer, kept through torn reads
+        self._has_nvidia: bool | None = None  # checked once, only before the tray app has picked a tier
 
     def attach(self, window) -> None:
         self._window = window
@@ -67,8 +65,10 @@ class Api:
     def state(self) -> dict:
         settings = Settings.load(self._settings_path)
         status = startup.read(self._startup_path)
-        has_nvidia = self._has_nvidia(status)
-        engine = models.resolve(settings.engine, has_nvidia)
+        recommended = self._recommended()
+        # The tier in use: the tray app's, else the one it will load.
+        in_use = status.get("tier") if status.get("tier") in models.BY_NAME else (
+            recommended if settings.tier == models.AUTO else settings.tier)
         return {
             "version": __version__,
             "firstRun": self._first_run,
@@ -87,16 +87,24 @@ class Api:
             "otherSounds": list(OTHER_SOUNDS),
             "pageSize": PAGE_SIZE,
             "filterApps": FILTER_APPS,
-            "engine": engine,
-            "engines": models.available(has_nvidia),
-            "model": f"{MODEL_LABEL}, compressed" if models.compressed(engine, has_nvidia) else MODEL_LABEL,
-            "modelSize": models.size(engine, has_nvidia),
-            "modelDownloaded": models.downloaded(engine, has_nvidia),
-            "gpu": self._runs_on(engine, status),
+            # The tier picked in Settings: the setting, or under auto the recommended one (picking that one saves
+            # auto, so Ghostwriter keeps choosing).
+            "tier": recommended if settings.tier == models.AUTO else settings.tier,
+            "tierInUse": in_use,
+            "recommended": recommended,
+            "tiers": [{"name": tier.name, "label": tier.label, "description": tier.description,
+                       "model": tier.model_label, "size": tier.size, "downloaded": models.downloaded(tier.name)}
+                      for tier in models.TIERS],
+            "model": models.tier(in_use).model_label,
+            "modelSize": models.tier(in_use).size,
+            "modelDownloaded": models.downloaded(in_use),
+            "gpu": self._runs_on(status),
             "status": status,
         }
 
     def set_setting(self, name: str, value) -> dict:
+        if name == "tier" and value == self._recommended():
+            value = models.AUTO  # picking the recommended tier leaves the choice to Ghostwriter
         Settings.load(self._settings_path).change(name, value)
         return self.state()
 
@@ -278,35 +286,18 @@ class Api:
             return {**self.dictionary(), "error": str(error)}
         return self.dictionary()
 
-    def _has_nvidia(self, status: dict) -> bool:
-        """Whether the tray app runs faster-whisper on an NVIDIA card. Its own answer is in startup.json; before
-        it has written one, a card nvidia-smi can see on Windows is the best guess."""
-        has_nvidia = status.get("has_nvidia")
-        if isinstance(has_nvidia, bool):
-            self._tray_has_nvidia = has_nvidia
-        if self._tray_has_nvidia is not None:
-            return self._tray_has_nvidia
-        return models.FASTER_WHISPER_SYSTEM and self._nvidia_name() is not None
+    def _recommended(self) -> str:
+        """The tier Ghostwriter picked for this PC, or before it has, the one it starts on."""
+        picker = TierPicker(self._tier_path)
+        if picker.picked:
+            return picker.picked
+        if self._has_nvidia is None:
+            self._has_nvidia = desktop.has_nvidia_card()
+        return picker.start(self._has_nvidia)
 
-    def _nvidia_name(self) -> str | None:
-        """The NVIDIA card's name, or None on a PC without one."""
-        if not self._nvidia_checked:
-            self._nvidia_checked = True
-            try:
-                result = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
-                                        capture_output=True, text=True, timeout=5,
-                                        creationflags=processes.NO_WINDOW)
-                if result.returncode == 0 and result.stdout.strip():
-                    self._nvidia = result.stdout.strip().splitlines()[0]
-            except (OSError, subprocess.SubprocessError):
-                pass
-        return self._nvidia
-
-    def _runs_on(self, engine: str, status: dict) -> str:
-        if engine == models.FASTER_WHISPER:
-            return self._nvidia_name() or "Your graphics card"
+    def _runs_on(self, status: dict) -> str:
         # whisper.cpp says which graphics it picked once it's running.
-        device = status.get("device") if status.get("engine") == engine else None
+        device = status.get("device")
         if device == PROCESSOR:
             return "Your processor (slow)"
         return device or "Your graphics card"

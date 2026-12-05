@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 from conftest import HAS_MIC, needs_mic
 
-from ghostwriter import models, startup, updates, window
+from ghostwriter import startup, updates, window
 from ghostwriter.history import PAGE_SIZE, History
 from ghostwriter.paths import ICON_PATH, UI_DIR
 from ghostwriter.settings import HOTKEYS, Settings
@@ -27,7 +27,7 @@ def api(tmp_path):
     return Api(settings_path=tmp_path / "settings.json", dictionary_path=tmp_path / "dictionary.txt",
                history_path=tmp_path / "history.db", startup_path=tmp_path / "startup.json",
                login_folder=tmp_path / "Startup", icons_folder=tmp_path / "app-icons",
-               dates_path=tmp_path / "dictionary-dates.json")
+               dates_path=tmp_path / "dictionary-dates.json", tier_path=tmp_path / "tier.json")
 
 
 def words_and_fixes(entries):
@@ -35,7 +35,6 @@ def words_and_fixes(entries):
 
 
 def test_state_has_everything_the_page_shows(api, monkeypatch):
-    monkeypatch.setattr(models, "whisper_cpp_installed", lambda: True)  # install.bat always adds it
     state = api.state()
     assert state["settings"]["theme"] == "system"
     assert state["settings"]["hands_free"] is True
@@ -49,36 +48,41 @@ def test_state_has_everything_the_page_shows(api, monkeypatch):
     assert state["hotkeys"] == list(HOTKEYS)
     assert state["handsFreeMinutes"] == [5, 15, 30]
     assert state["gpu"] and (state["microphones"] or not HAS_MIC)
-    assert state["engine"] in state["engines"] and state["modelSize"] in ("1.6 GB", "0.6 GB")
+    assert [tier["name"] for tier in state["tiers"]] == ["phantom", "spirit", "wisp"]
+    assert state["tier"] == state["recommended"] and state["modelSize"] in ("1.6 GB", "0.6 GB", "0.15 GB")
 
 
-def test_an_engine_switch_in_progress_isnt_mistaken_for_a_new_install(tmp_path):
-    startup.write(tmp_path / "startup.json", model="downloading", done=1, total=10, engine="whisper.cpp")
+def test_a_tier_switch_in_progress_isnt_mistaken_for_a_new_install(tmp_path):
+    startup.write(tmp_path / "startup.json", model="downloading", done=1, total=10, tier="phantom")
     assert Api(settings_path=tmp_path / "settings.json", startup_path=tmp_path / "startup.json",
                history_path=tmp_path / "history.db", dictionary_path=tmp_path / "dictionary.txt").state()["firstRun"] is False
 
 
 def test_settings_shows_the_graphics_whisper_cpp_picked_or_that_its_on_the_processor(api, tmp_path):
-    assert api._runs_on("whisper.cpp", startup.read(api._startup_path)) == "Your graphics card"  # still loading
-    startup.write(tmp_path / "startup.json", model="ready", engine="whisper.cpp", device="Intel(R) UHD Graphics 770")
-    assert api._runs_on("whisper.cpp", startup.read(api._startup_path)) == "Intel(R) UHD Graphics 770"
-    startup.write(tmp_path / "startup.json", model="ready", engine="whisper.cpp", device=PROCESSOR)
-    assert api._runs_on("whisper.cpp", startup.read(api._startup_path)) == "Your processor (slow)"
+    assert api._runs_on(startup.read(api._startup_path)) == "Your graphics card"  # still loading
+    startup.write(tmp_path / "startup.json", model="ready", tier="wisp", device="Intel(R) UHD Graphics 770")
+    assert api._runs_on(startup.read(api._startup_path)) == "Intel(R) UHD Graphics 770"
+    startup.write(tmp_path / "startup.json", model="ready", tier="wisp", device=PROCESSOR)
+    assert api._runs_on(startup.read(api._startup_path)) == "Your processor (slow)"
 
 
-def test_the_window_follows_the_tray_apps_answer_on_nvidia(api, tmp_path, monkeypatch):
-    """If the tray app found the NVIDIA card unusable, Settings shows whisper.cpp's compressed model, not a choice."""
-    monkeypatch.setattr(models, "whisper_cpp_installed", lambda: True)  # install.bat always adds it
-    startup.write(tmp_path / "startup.json", model="ready", engine="whisper.cpp", has_nvidia=False)
+def test_settings_recommends_the_tier_ghostwriter_picked_and_picking_it_means_auto(tmp_path, monkeypatch):
+    monkeypatch.setattr(window.desktop, "has_nvidia_card", lambda: False)
+    api = Api(settings_path=tmp_path / "settings.json", startup_path=tmp_path / "startup.json",
+              history_path=tmp_path / "history.db", dictionary_path=tmp_path / "dictionary.txt",
+              tier_path=tmp_path / "tier.json")
     state = api.state()
-    assert (state["engines"], state["engine"]) == (["whisper.cpp"], "whisper.cpp")
-    assert (state["model"], state["modelSize"]) == ("Whisper large-v3-turbo, compressed", "0.6 GB")
-    startup.write(tmp_path / "startup.json", model="ready", engine="whisper.cpp", has_nvidia=True)
+    assert (state["recommended"], state["tier"], state["tierInUse"]) == ("wisp", "wisp", "wisp")  # before a pick
+    (tmp_path / "tier.json").write_text('{"tier": "spirit", "settled": true}', encoding="utf-8")
+    startup.write(tmp_path / "startup.json", model="ready", tier="spirit", device="AMD Radeon RX 6600")
     state = api.state()
-    assert (state["model"], state["modelSize"]) == ("Whisper large-v3-turbo", "1.6 GB")
+    assert (state["recommended"], state["tier"], state["model"]) == ("spirit", "spirit", "Whisper large-v3-turbo, compressed")
+    state = api.set_setting("tier", "phantom")
+    assert (state["settings"]["tier"], state["tier"], state["recommended"]) == ("phantom", "phantom", "spirit")
+    state = api.set_setting("tier", "spirit")  # back to the recommended one: Ghostwriter picks again
+    assert (state["settings"]["tier"], state["tier"]) == ("auto", "spirit")
 
 
-@needs_mic
 def test_the_mic_test_opens_the_mic_and_reports_its_level(api):
     assert api.start_mic_test()
     time.sleep(0.3)

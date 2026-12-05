@@ -19,7 +19,7 @@ window.addEventListener("pywebviewready", async () => {
   render(await api().state());
   shown.limit = state.pageSize;
   if (state.firstRun) startSetup();
-  else watchEngine();  // in case an engine switch is still going
+  else watchTier();  // in case a tier switch is still going
   app.classList.add("loaded");
   // The checks start before the first reads, so one bad file can't leave the window frozen.
   watchSettings.stamp = await api().settings_stamp();
@@ -65,9 +65,9 @@ function bindPage() {
   document.getElementById("start-at-login").addEventListener("click", async () => {
     render(await api().set_start_at_login(!state.startAtLogin));
   });
-  document.getElementById("engines").addEventListener("change", async (event) => {
-    await change("engine", event.target.value);
-    watchEngine(true);
+  document.getElementById("tiers").addEventListener("change", async (event) => {
+    await change("tier", event.target.value);
+    watchTier(true);
   });
   const styles = document.getElementById("sound-styles");
   styles.addEventListener("change", (event) => change("sound", event.target.value));
@@ -191,7 +191,7 @@ function render(next) {
   document.getElementById("start-at-login-label").textContent = `Start with ${state.system}`;
   document.getElementById("start-at-login").setAttribute("aria-pressed", String(state.startAtLogin));
   fillSoundStyles(settings);
-  fillEngines();
+  fillTiers();
   showStatus(state.status);
   if (shown.summary) renderSummary(shown.summary);
 }
@@ -199,7 +199,7 @@ function render(next) {
 // The sidebar card: whether dictation is ready, and what it runs on.
 function showStatus(status) {
   const words = { downloading: "Downloading", loading: "Starting", failed: "Couldn't start" };
-  // During an engine switch the old engine keeps dictating, so only loading at startup counts here.
+  // During a tier switch the old tier keeps dictating, so only loading at startup counts here.
   const word = (!status.running && words[status.model]) || "Ready";
   document.getElementById("status-word").textContent = word;
   const badge = document.getElementById("hero-status");
@@ -209,48 +209,57 @@ function showStatus(status) {
   document.getElementById("status-text").textContent = `Runs offline on ${where}. Nothing leaves this PC.`;
 }
 
-// Only PCs with an NVIDIA card have a choice; everywhere else whisper.cpp is the one engine that runs.
-function fillEngines() {
-  const fieldset = document.getElementById("engines");
+// The three tiers, built once so keyboard focus survives each render, with Recommended on the one Ghostwriter picked.
+function fillTiers() {
+  const fieldset = document.getElementById("tiers");
   if (!fieldset.querySelector("input")) {
-    fieldset.append(...state.engines.map((engine) => {
+    fieldset.append(...state.tiers.map((tier) => {
       const label = document.createElement("label");
-      label.append(Object.assign(document.createElement("input"), { type: "radio", name: "engine", value: engine }),
-        element("span", "choice", engine));
+      const box = element("span", "tier");
+      box.append(element("span", "tier-name", tier.label), element("span", "tier-size", tier.size),
+        element("span", "tier-desc", tier.description));
+      label.append(Object.assign(document.createElement("input"), { type: "radio", name: "tier", value: tier.name }), box);
       return label;
     }));
   }
-  fieldset.querySelectorAll("input").forEach((input) => { input.checked = input.value === state.engine; });
-  fieldset.hidden = state.engines.length < 2;
-  document.getElementById("engine-hint").hidden = state.engines.length < 2;
+  fieldset.querySelectorAll("input").forEach((input) => {
+    input.checked = input.value === state.tier;
+    const name = input.nextElementSibling.querySelector(".tier-name");
+    name.querySelector(".badge")?.remove();
+    if (input.value === state.recommended) name.append(element("span", "badge", "Recommended"));
+  });
 }
 
-// While the tray app switches engines it reports progress in startup.json; this shows it until the new one is ready.
+function tierLabel(name) {
+  return state.tiers.find((tier) => tier.name === name)?.label ?? name;
+}
+
+// While the tray app switches tiers it reports progress in startup.json; this shows it until the new one is ready.
 // Right after a pick, it allows a few seconds for the tray app to notice the new setting.
-async function watchEngine(picked = false) {
-  clearTimeout(watchEngine.timer);
-  if (picked) watchEngine.pickedAt = performance.now();
+async function watchTier(picked = false) {
+  clearTimeout(watchTier.timer);
+  if (picked) watchTier.pickedAt = performance.now();
   const status = await api().startup_status();
-  const line = document.getElementById("engine-status");
-  const current = status.engine === state.engine;
-  const noticing = !current && performance.now() - (watchEngine.pickedAt ?? -Infinity) < 10000;
-  const busy = current && (status.model === "downloading" || status.model === "loading");
-  const failed = current && status.model === "failed";
+  const line = document.getElementById("tier-status");
+  const noticing = status.tier !== state.tier && performance.now() - (watchTier.pickedAt ?? -Infinity) < 10000;
+  const busy = !noticing && (status.model === "downloading" || status.model === "loading");
+  const failed = !noticing && status.model === "failed";
+  const name = tierLabel(status.tier);
   const messages = {
-    downloading: status.total ? `Downloading the ${state.engine} model: ${gigabytes(status.done)} of ${gigabytes(status.total)} GB` : `Downloading the ${state.engine} model…`,
-    loading: `Loading ${state.engine}…`,
-    failed: `Couldn't switch to ${state.engine}. Details are in the log.`,
+    downloading: status.total ? `Downloading ${name}: ${gigabytes(status.done)} of ${gigabytes(status.total)} GB` : `Downloading ${name}…`,
+    loading: `Loading ${name}…`,
+    failed: `Couldn't switch to ${name}. Details are in the log.`,
   };
   line.hidden = !(noticing || busy || failed);
-  line.textContent = noticing ? `Switching to ${state.engine}…` : messages[status.model] || "";
+  line.textContent = noticing ? `Switching to ${tierLabel(state.tier)}…` : messages[status.model] || "";
   line.classList.toggle("failed", failed);
   if (noticing || busy) {
-    watchEngine.watching = true;
-    watchEngine.timer = setTimeout(watchEngine, 500);
-  } else if (watchEngine.watching) {
-    watchEngine.watching = false;
-    watchEngine.pickedAt = null;
-    if (current && status.model === "ready") render(await api().state());  // picks up which graphics it runs on
+    watchTier.watching = true;
+    watchTier.timer = setTimeout(watchTier, 500);
+  } else if (watchTier.watching) {
+    watchTier.watching = false;
+    watchTier.pickedAt = null;
+    if (status.model === "ready") render(await api().state());  // picks up the model and the graphics it runs on
   }
   showStatus(status);
 }
@@ -890,7 +899,7 @@ function element(tag, className, text) {
 const DOWNLOAD_TEXT = {
   downloading: ["Getting the speech model", "A one-time {size} download. After this, Ghostwriter never needs the internet to hear you."],
   loading: ["Setting it up", "Loading the speech model. This takes a few seconds."],
-  ready: ["Ready to go", "The speech model is on this PC now, so nothing you say ever needs the internet."],
+  ready: ["Ready to go", "Picked {tier} for this PC. The speech model is on this PC now, so nothing you say ever needs the internet."],
   failed: ["The download stopped", "Check your internet connection, then start Ghostwriter again from the {appMenu}. It picks up where it left off."],
 };
 
@@ -939,7 +948,8 @@ async function watchDownload() {
 function renderDownload(status) {
   const [title, text] = DOWNLOAD_TEXT[status.model];
   document.getElementById("download-title").textContent = title;
-  document.getElementById("download-text").textContent = text.replace("{size}", state.modelSize).replace("{appMenu}", state.appMenu);
+  document.getElementById("download-text").textContent = text.replace("{size}", state.modelSize).replace("{appMenu}", state.appMenu)
+    .replace("{tier}", tierLabel(status.tier));
   const downloading = status.model === "downloading";
   const bar = document.getElementById("download-bar");
   bar.classList.toggle("stopped", status.model === "failed");

@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ghostwriter.models import ENGINE_SETTINGS
+from ghostwriter.models import AUTO, TIER_SETTINGS
 from ghostwriter.paths import SETTINGS_PATH
 from ghostwriter.sounds import STYLES
 from ghostwriter.system import hotkey as system_hotkey
@@ -43,7 +43,7 @@ class Settings:
     hands_free_minutes: int = 15
     theme: str = "system"
     history: bool = True  # save each dictation in history.db
-    engine: str = "auto"  # speech engine, from models.ENGINE_SETTINGS
+    tier: str = AUTO  # speech model tier, from models.TIER_SETTINGS; auto lets Ghostwriter pick (tiers.py)
     path: Path = field(default=SETTINGS_PATH, repr=False, compare=False)
     _broken: bytes | None = field(default=None, repr=False, compare=False)  # the unreadable file, as last read
     # The tray menu changes settings on its own thread while the main loop checks the file.
@@ -138,7 +138,7 @@ _CHECKS = {
     "hands_free_minutes": lambda value: value in HANDS_FREE_MINUTES and not isinstance(value, bool),
     "theme": lambda value: value in THEMES,
     "history": lambda value: isinstance(value, bool),
-    "engine": lambda value: value in ENGINE_SETTINGS,
+    "tier": lambda value: value in TIER_SETTINGS,
 }
 
 

@@ -5,8 +5,8 @@ import time
 import numpy as np
 from conftest import needs_mic
 
+from ghostwriter.audio import SAMPLE_RATE
 from ghostwriter.recorder import QUIET_RMS, TAIL_SECONDS, Recorder
-from ghostwriter.transcriber import SAMPLE_RATE
 
 HOLD_SECONDS = 0.5
 MAX_OPEN_MS = 150

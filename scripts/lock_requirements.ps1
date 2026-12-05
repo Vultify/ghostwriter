@@ -1,5 +1,5 @@
-# Writes the lock files install.bat installs from: the exact versions, with checksums, of every package in
-# requirements.txt (and requirements-nvidia.txt for NVIDIA PCs). The versions come from this folder's .venv, so a
+# Writes the lock file install.bat installs from: the exact versions, with checksums, of every package in
+# requirements.txt. The versions come from this folder's .venv, so a
 # lock only ever holds what the tests just passed with. Run it before a release, after updating the venv on purpose:
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\lock_requirements.ps1
@@ -21,8 +21,7 @@ try {
                  '--constraint', $tested, '--custom-compile-command', 'scripts\lock_requirements.ps1', '--no-annotate',
                  '--quiet')  # no notes on where each package came from, since that names a temp file on this PC
     Invoke-Uv pip compile requirements.txt --output-file requirements-windows.lock @options
-    Invoke-Uv pip compile requirements.txt requirements-nvidia.txt --output-file requirements-windows-nvidia.lock @options
-    Write-Host 'Wrote requirements-windows.lock and requirements-windows-nvidia.lock'
+    Write-Host 'Wrote requirements-windows.lock'
 } finally {
     Remove-Item -LiteralPath $tested -ErrorAction SilentlyContinue
 }

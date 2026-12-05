@@ -1,40 +1,14 @@
-"""Starting up on a new PC: the GPU check, the one time model download and its progress, and passing that progress
-to the app window."""
+"""Starting up on a new PC: the one time model download and its progress, and passing that progress to the app
+window."""
 
 import inspect
 import json
-import sys
-
-import pytest
 
 from ghostwriter import models, startup
 from ghostwriter.app import SLOW_MESSAGE, ready_notice
 from ghostwriter.settings import HOTKEYS
-from ghostwriter.speech import _download_reporter, nvidia_available
-from ghostwriter.transcriber import gpu_available, model_path
+from ghostwriter.speech import _download_reporter
 from ghostwriter.whisper_cpp import PROCESSOR
-
-# These two check the Windows NVIDIA PC Ghostwriter was built on; every other PC uses whisper.cpp instead.
-needs_nvidia = pytest.mark.skipif(not gpu_available(), reason="faster-whisper only runs on Windows NVIDIA PCs")
-
-
-@needs_nvidia
-def test_this_pc_has_a_gpu_whisper_can_use():
-    assert gpu_available()
-
-
-@needs_nvidia
-def test_this_pc_already_has_the_speech_model():
-    assert models.downloaded(models.FASTER_WHISPER, has_nvidia=True)
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows PCs with an NVIDIA card use faster-whisper")
-def test_linux_dictates_with_whisper_cpp_even_on_an_nvidia_card(monkeypatch):
-    import ctranslate2
-    monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 1)
-    assert not nvidia_available()
-    assert models.resolve("auto", nvidia_available()) == models.WHISPER_CPP
-
 
 def _fake_hub(monkeypatch, downloaded: bool) -> list[bool]:
     """Stands in for huggingface_hub, reporting progress the way it does: bytes received, plus a bar counting files."""
@@ -60,7 +34,8 @@ def _fake_hub(monkeypatch, downloaded: bool) -> list[bool]:
 def test_the_first_run_downloads_and_reports_the_bytes_received(monkeypatch):
     calls = _fake_hub(monkeypatch, downloaded=False)
     progress = []
-    assert model_path(on_progress=lambda done, total: progress.append((done, total))) == "models/turbo"
+    assert models.fetch(models.WHISPER_CPP_REPO, [models.WISP.model],
+                        on_progress=lambda done, total: progress.append((done, total))) == "models/turbo"
     assert calls == [True, True, False]  # looked on disk first, at the tested version and then any version
     assert progress == [(100, 300), (200, 300), (300, 300)]
 
@@ -68,7 +43,8 @@ def test_the_first_run_downloads_and_reports_the_bytes_received(monkeypatch):
 def test_an_already_downloaded_model_starts_offline(monkeypatch):
     calls = _fake_hub(monkeypatch, downloaded=True)
     progress = []
-    assert model_path(on_progress=lambda done, total: progress.append(done)) == "models/turbo"
+    assert models.fetch(models.WHISPER_CPP_REPO, [models.WISP.model],
+                        on_progress=lambda done, total: progress.append(done)) == "models/turbo"
     assert calls == [True]
     assert progress == []
 
@@ -102,11 +78,11 @@ def test_the_ready_notice_says_how_to_get_the_hotkey_working_instead_of_welcomin
 
 def test_download_progress_is_saved_a_few_times_a_second_and_always_at_the_end(tmp_path):
     path = tmp_path / "startup.json"
-    report = _download_reporter({"engine": "whisper.cpp", "first_run": True}, path, every=60)
+    report = _download_reporter({"tier": "wisp", "first_run": True}, path, every=60)
     report(1, 10)
     report(2, 10)  # too soon after the last one
     saved = json.loads(path.read_text(encoding="utf-8"))
-    assert (saved["done"], saved["engine"], saved["first_run"]) == (1, "whisper.cpp", True)
+    assert (saved["done"], saved["tier"], saved["first_run"]) == (1, "wisp", True)
     report(10, 10)
     assert json.loads(path.read_text(encoding="utf-8"))["done"] == 10
 
@@ -133,4 +109,4 @@ def test_a_model_already_on_disk_at_another_version_isnt_downloaded_again(monkey
                         lambda repo, name, revision=None: None if revision else "models/older/model.bin")
     assert models.fetch(models.VAD_REPO, [models.VAD_MODEL]) == "models/older"
     assert calls == [(models.REVISIONS[models.VAD_REPO], True), (None, True)]  # never went online
-    assert models.downloaded(models.WHISPER_CPP, has_nvidia=False)
+    assert models.downloaded(models.WISP.name)

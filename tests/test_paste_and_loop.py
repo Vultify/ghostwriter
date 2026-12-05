@@ -6,10 +6,9 @@ from pathlib import Path
 
 import pytest
 from conftest import GuardedPaster, fixed_dictionary, press_key, pump_until, run_in_thread, speak_to_wav, text_of
-from faster_whisper import decode_audio
 
 from ghostwriter.app import Dictation
-from ghostwriter.transcriber import SAMPLE_RATE
+from ghostwriter.audio import read_wav
 from ghostwriter.windows import win32
 from ghostwriter.windows.clipboard import Clipboard
 from ghostwriter.windows.win32 import user32
@@ -59,7 +58,7 @@ class ClipRecorder:
 def _speak(text: str):
     clip = Path(tempfile.gettempdir()) / "ghostwriter_loop_test.wav"
     speak_to_wav(text, clip)
-    audio = decode_audio(str(clip), sampling_rate=SAMPLE_RATE)
+    audio = read_wav(clip)
     clip.unlink(missing_ok=True)
     return audio
 

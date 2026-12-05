@@ -6,10 +6,9 @@ from pathlib import Path
 
 import pytest
 from conftest import fixed_dictionary, speak_to_wav
-from faster_whisper import decode_audio
 
 from ghostwriter.dictionary import STARTER_PATH, Dictionary, DictionaryFile
-from ghostwriter.transcriber import SAMPLE_RATE
+from ghostwriter.audio import read_wav
 
 EXAMPLE = """
 # a comment
@@ -104,7 +103,7 @@ SPOKEN = [
 def test_every_dictionary_word_comes_out_right_when_spoken(transcriber, sentence, expected):
     clip = Path(tempfile.gettempdir()) / "ghostwriter_dictionary_test.wav"
     speak_to_wav(sentence, clip)
-    audio = decode_audio(str(clip), sampling_rate=SAMPLE_RATE)
+    audio = read_wav(clip)
     clip.unlink(missing_ok=True)
     dictionary = fixed_dictionary().current()
     heard = dictionary.apply(transcriber.transcribe(audio, prompt=dictionary.prompt))

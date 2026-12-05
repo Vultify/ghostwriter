@@ -1145,7 +1145,33 @@ kbd {
 
 .choices input:focus-visible + .choice { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.engines .choice { height: 42px; padding: 0 22px; font-size: 15px; }
+.tiers { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+
+.tiers input { position: absolute; opacity: 0; pointer-events: none; }
+
+.tier {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 11px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tier:hover { border-color: var(--cap-line); background: var(--cap); }
+
+.tiers input:checked + .tier { border-color: var(--accent); background: var(--accent-soft); }
+
+.tiers input:focus-visible + .tier { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.tier-name { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+
+.tier-name .badge { padding: 1px 6px; font-size: 10.5px; }
+
+.tier-size { font-family: "Geist Mono", monospace; font-size: 13px; color: var(--muted); }
+
+.tier-desc { grid-column: 1 / -1; font-size: 13.5px; color: var(--text2); }
 
 .mic-row { display: flex; gap: 12px; }
 
@@ -1167,9 +1193,9 @@ kbd {
 
 .model-facts dd { margin: 0; font-family: "Geist Mono", monospace; font-size: 13.5px; }
 
-.engine-status { margin: 0; font-size: 13px; color: var(--ink); }
+.tier-status { margin: 0; font-size: 13px; color: var(--ink); }
 
-.engine-status.failed { color: var(--danger); }
+.tier-status.failed { color: var(--danger); }
 
 .offline { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink); }
 

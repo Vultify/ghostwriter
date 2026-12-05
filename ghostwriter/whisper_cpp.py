@@ -45,7 +45,7 @@ class WhisperCppError(RuntimeError):
 
 
 def model_paths(model_file: str, on_progress: DownloadProgress = lambda done, total: None) -> tuple[Path, Path]:
-    """A speech model (models.whisper_cpp_model picks which) and the silence detector, downloaded on first use."""
+    """A tier's speech model and the silence detector, downloaded on first use."""
     vad = Path(fetch(VAD_REPO, [VAD_MODEL])) / VAD_MODEL
     model = Path(fetch(WHISPER_CPP_REPO, [model_file], on_progress)) / model_file
     return model, vad

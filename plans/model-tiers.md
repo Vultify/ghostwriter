@@ -51,6 +51,7 @@ The welcome screen says what it picked, for example "Picked Spirit for this PC."
   - **Spirit:** For laptops and mid-range PCs. Almost as accurate, lighter and faster.
   - **Wisp:** For older or low-power PCs. Fastest, a bit less accurate.
 - Mark the tier Ghostwriter picked as **Recommended**.
+- Built 2026-12-05 without the ⓘ: the Model, Runs on, and Size list stays below the choices, for the tier in use, which shows the same facts without hovering. Add the ⓘ later if I want the list gone.
 - An **ⓘ** beside the choices (it opens on hover, tap, and keyboard focus) shows each tier's model, that it runs on whisper.cpp, and its size, plus "Running on: [graphics card]".
 - Live switching and download progress keep working, worded by tier ("Downloading Spirit... 0.3 of 0.9 GB", "Switching to Wisp...").
 - Remove the "faster-whisper is built for NVIDIA cards" hint and the Model, Runs on, and Size list.

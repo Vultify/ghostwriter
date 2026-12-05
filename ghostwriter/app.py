@@ -15,19 +15,20 @@ from logging.handlers import RotatingFileHandler
 import numpy as np
 
 from ghostwriter import __version__, app_icons, models, sounds, startup, updates, user_files
-from ghostwriter.audio import SAMPLE_RATE, wav_bytes
+from ghostwriter.audio import SAMPLE_RATE, read_wav, wav_bytes
 from ghostwriter.dictionary import DICTIONARY_PATH, DictionaryFile
 from ghostwriter.history import History
 from ghostwriter.indicator import Indicator
 from ghostwriter.other_sounds import OtherSounds
-from ghostwriter.paths import LOG_PATH, RECORDINGS_DIR, USER_DIR
+from ghostwriter.paths import LOG_PATH, RECORDINGS_DIR, SPEED_TEST_CLIP, USER_DIR
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import Settings
-from ghostwriter.speech import SpeechEngine, nvidia_available
+from ghostwriter.speech import SpeechEngine
 from ghostwriter.state import State
 from ghostwriter.system import desktop, install
 from ghostwriter.system import hotkey as system_hotkey
 from ghostwriter.system import paster as system_paster
+from ghostwriter.tiers import TierPicker
 from ghostwriter.tray import Tray
 from ghostwriter.whisper_cpp import PROCESSOR
 from ghostwriter.window import close_window, open_window
@@ -38,8 +39,12 @@ TRAY_ONLY_FLAG = "--tray"  # start in the tray without opening the window
 # With this set, every dictation's audio is also saved in recordings\, for scripts\compare_engines.py.
 KEEP_RECORDINGS_VARIABLE = "GHOSTWRITER_KEEP_RECORDINGS"
 NO_ENGINE_MESSAGE = (
-    "Ghostwriter couldn't find its speech engine for this graphics card. Run the install command again to get it:\n\n"
+    "Ghostwriter couldn't find its speech engine. Run the install command again to get it:\n\n"
     + install.INSTALL_COMMAND
+)
+TOO_WEAK_MESSAGE = (
+    "This PC's graphics couldn't run even Wisp, Ghostwriter's lightest speech model, so Ghostwriter can't dictate "
+    "here. Updating your graphics drivers may fix it."
 )
 DOWNLOAD_MESSAGE = (
     "Downloading the speech model (about {size}). This only happens once and can take a few minutes. "
@@ -326,9 +331,8 @@ def main() -> None:
 
 def _run() -> None:
     desktop.prepare()
-    has_nvidia = nvidia_available()
-    if not models.available(has_nvidia):
-        log.error("No NVIDIA GPU, and whisper.cpp isn't installed")
+    if not models.whisper_cpp_installed():
+        log.error("whisper.cpp isn't installed")
         desktop.show_error(NO_ENGINE_MESSAGE)
         return
     settings = Settings.load()
@@ -340,27 +344,23 @@ def _run() -> None:
                 on_check_updates=lambda: threading.Thread(target=check_for_updates, args=(tray,), daemon=True).start(),
                 on_open=open_window)
     tray.start()  # the ghost shows up right away while Whisper loads
-    engine = models.resolve(settings.engine, has_nvidia)
-    first_run = not models.downloaded(engine, has_nvidia)
+    picker = TierPicker()
+    tier = settings.tier if settings.tier != models.AUTO else picker.start(desktop.has_nvidia_card())
+    # The first run is a new install's first download. Any later tier's first download is a switch.
+    first_run = not any(models.downloaded(each.name) for each in models.TIERS)
     last_device = startup.read().get("device")  # from the last run, before this run's status replaces it
     # Written before the window opens, so on the first run it opens on the welcome and shows the download.
-    startup.write(model="downloading" if first_run else "loading", engine=engine, first_run=first_run,
-                  has_nvidia=has_nvidia)
+    startup.write(model="loading" if models.downloaded(tier) else "downloading", tier=tier, first_run=first_run)
     show_window = TRAY_ONLY_FLAG not in sys.argv
     if show_window:
         open_window()
-    if first_run:
-        log.info("Downloading the speech model for %s for the first time", engine)
-        if not show_window:
-            tray.notify(DOWNLOAD_MESSAGE.format(size=models.size(engine, has_nvidia)))
+    if not models.downloaded(tier):
+        log.info("Downloading %s's speech model", models.tier(tier).label)
+        if first_run and not show_window:
+            tray.notify(DOWNLOAD_MESSAGE.format(size=models.tier(tier).size))
 
-    log.info("Loading Whisper with %s...", engine)
-    speech = SpeechEngine(has_nvidia)
-    try:
-        speech.load(engine, first_run)
-    except Exception:
-        startup.write(model="failed", engine=engine, first_run=first_run, has_nvidia=has_nvidia)
-        raise
+    speech = SpeechEngine()
+    tier = _load_first_tier(speech, tier, first_run, picker if settings.tier == models.AUTO else None)
     recorder = Recorder(microphone=settings.microphone)
     dictionary = DictionaryFile()
     dictionary.current()
@@ -384,16 +384,25 @@ def _run() -> None:
         dictation.max_recording_seconds = settings.hands_free_minutes * 60
         dictation.history = history if settings.history else None
         recorder.microphone = settings.microphone
-        speech.switch_to(models.resolve(settings.engine, has_nvidia))
+        if settings.tier != tier_setting[0]:  # only a real change, so an automatic step in progress isn't undone
+            tier_setting[0] = settings.tier
+            if settings.tier == models.AUTO:
+                speech.switch_to(picker.picked or speech.name)
+                if not picker.settled:
+                    check_tier()
+            else:
+                speech.switch_to(settings.tier)
         tray.refresh()
         log.info("Settings: dictation %s, hotkey %s, mic %s, sounds %s, pill %s, other sounds %s, hands free %s, "
-                 "history %s, engine %s", "on" if tray.dictation_on else "off", settings.hotkey,
+                 "history %s, speech model %s", "on" if tray.dictation_on else "off", settings.hotkey,
                  settings.microphone or f"{desktop.NAME} default",
                  settings.sound if settings.sounds else "off", "on" if settings.pill else "off",
                  {100: "keep playing", 0: "muted"}.get(settings.other_sounds, f"at {settings.other_sounds}%"),
                  f"on, up to {settings.hands_free_minutes} min" if settings.hands_free else "off",
-                 "on" if settings.history else "off", settings.engine)
+                 "on" if settings.history else "off", settings.tier)
 
+    tier_setting = [settings.tier]  # the tier setting last applied
+    check_tier = _automatic_tiers(speech, picker, lambda: settings.tier == models.AUTO, tray)
     dictation.keep_recordings = KEEP_RECORDINGS_VARIABLE in os.environ
     if dictation.keep_recordings:
         log.info("Saving every dictation's audio in %s", RECORDINGS_DIR)
@@ -407,7 +416,11 @@ def _run() -> None:
         threading.Thread(target=omarchy_setup.set_up, name="Omarchy setup", daemon=True).start()
     dictation.start()
     tray.set_state(State.READY)
-    startup.write(model="ready", engine=engine, device=speech.device, has_nvidia=has_nvidia)
+    startup.write(model="ready", tier=speech.name, device=speech.device)
+    if settings.tier == models.AUTO:
+        picker.ready(speech.name, speech.device)
+        if not picker.settled:
+            check_tier()
     log.info("Ready. Hold %s to talk, or double tap it for hands free.", settings.hotkey)
     notice = ready_notice(settings.hotkey, first_run, speech.device, last_device, system_hotkey.start_notice())
     if notice:
@@ -430,6 +443,66 @@ def _run() -> None:
         indicator.stop()
         tray.stop()
         log.info("Stopped.")
+
+
+def _load_first_tier(speech: SpeechEngine, tier: str, first_run: bool, picker: TierPicker | None) -> str:
+    """Load a tier at startup, falling back a tier at a time when one fails. picker is there when Ghostwriter picks
+    the tier itself, and remembers the failure so that tier isn't tried again on these graphics."""
+    while True:
+        log.info("Loading %s...", models.tier(tier).label)
+        try:
+            speech.load(tier, first_run)
+            return tier
+        except Exception:
+            log.exception("Couldn't load %s", models.tier(tier).label)
+            fallback = picker.failed(tier) if picker else models.lower(tier)
+            if fallback is None:
+                startup.write(model="failed", tier=tier, first_run=first_run)
+                raise RuntimeError(TOO_WEAK_MESSAGE) from None
+            tier = fallback
+
+
+def _automatic_tiers(speech: SpeechEngine, picker: TierPicker, automatic: Callable[[], bool],
+                     tray: Tray) -> Callable[[], None]:
+    """Moves between tiers in the background while the tier setting is auto: times the tier in use on the bundled
+    clip and steps up or down as tiers.py decides, again after each step, until it settles. Returns what starts a
+    check."""
+    clip = read_wav(SPEED_TEST_CLIP)
+    checking = threading.Lock()
+
+    def check() -> None:
+        if not automatic() or speech.switching or not checking.acquire(blocking=False):
+            return
+        try:
+            try:
+                tier, seconds = speech.time_clip(clip)
+            except Exception:  # the graphics couldn't run it after all
+                log.exception("%s failed the speed test", models.tier(speech.name).label)
+                step = picker.failed(speech.name)
+                if step is None:
+                    tray.notify(TOO_WEAK_MESSAGE)
+            else:
+                step = picker.timed(tier, seconds)
+        finally:
+            checking.release()  # before switching, since the switch's own check can start as soon as it ends
+        if step:
+            speech.switch_to(step)
+
+    def start_check() -> None:
+        threading.Thread(target=check, name="Tier check", daemon=True).start()
+
+    def switched(tier: str, worked: bool) -> None:
+        if not automatic():
+            return
+        if worked:
+            picker.ready(tier, speech.device)
+        else:
+            picker.failed(tier)
+        if not picker.settled:
+            start_check()
+
+    speech.on_switched = switched
+    return start_check
 
 
 def ready_notice(hotkey: str, first_run: bool, device: str, last_device: str | None,

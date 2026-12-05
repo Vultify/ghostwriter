@@ -1,5 +1,5 @@
 # Runs the test suite on Windows for every push, so Linux work that touches shared code gets its Windows check
-# without a trip to the PC. Tests that need an NVIDIA card or the whisper.cpp server skip themselves here; the full
+# without a trip to the PC. Tests that need the whisper.cpp server skip themselves here; the full
 # hands-on Windows check still happens before every release.
 name: Windows tests
 
@@ -33,7 +33,7 @@ jobs:
           .python\python.exe -m venv .venv
 
       - name: Install the test tools
-        run: .venv\Scripts\python.exe -m pip install faster-whisper pytest
+        run: .venv\Scripts\python.exe -m pip install pytest
 
       # Last, so any package the test tools pulled in at another version goes back to the one users get.
       - name: Install the tested package versions

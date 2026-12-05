@@ -1,5 +1,5 @@
 # The packages every Ghostwriter install needs, loosely listed. install.bat installs the exact tested versions from
-# the lock files instead (requirements-windows*.lock), which scripts/lock_requirements.ps1 makes from this list.
+# the lock file instead (requirements-windows.lock), which scripts/lock_requirements.ps1 makes from this list.
 sounddevice             # the mic
 numpy
 huggingface-hub         # downloads the speech models

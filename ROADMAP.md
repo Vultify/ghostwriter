@@ -144,10 +144,10 @@ Added 2026-11-17: my mockups for each page, to make the window more eye catching
 ## Speech model tiers (Phantom, Spirit, Wisp)
 Planned 2026-11-18, tiers settled 2026-12-05; the full plan is in [plans/model-tiers.md](plans/model-tiers.md). Next up, before the installers below. Three tiers named by how strong the PC is replace the engine picker, Ghostwriter picks one on its own, and whisper.cpp becomes the only engine.
 - [x] Check first: q8_0 on built-in graphics, the best small model for Wisp, and accuracy against hand-checked transcripts of my own recordings (2026-11-28)
-- [ ] whisper.cpp everywhere: remove faster-whisper and the NVIDIA-only downloads
-- [ ] Tiers saved in settings (`tier`), with Phantom (full size), Spirit (q5_0), and Wisp (base.en)
-- [ ] First run: NVIDIA goes straight to Phantom; other PCs start on Wisp, take a speed test, and move up in the background when they're fast enough; a failed run drops a tier, and a PC too weak for Wisp says so
-- [ ] Settings shows the three tiers with a line each, Recommended on the picked one, and details behind an ⓘ
+- [x] whisper.cpp everywhere: remove faster-whisper and the NVIDIA-only downloads
+- [x] Tiers saved in settings (`tier`), with Phantom (full size), Spirit (q5_0), and Wisp (base.en)
+- [x] First run: NVIDIA goes straight to Phantom; other PCs start on Wisp, take a speed test, and move up in the background when they're fast enough; a failed run drops a tier, and a PC too weak for Wisp says so
+- [x] Settings shows the three tiers with a line each and Recommended on the picked one (the Model, Runs on, and Size list stays, for the tier in use, instead of an ⓘ)
 - **Checkpoint:** the 4090 picks Phantom, a laptop with built-in graphics picks Spirit or Wisp, and dictation feels instant on both
 
 ## Real installers (setup .exe and AppImage), then 2.0.0

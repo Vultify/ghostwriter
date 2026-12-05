@@ -8,7 +8,6 @@ import time
 
 import pytest
 
-from ghostwriter import models
 from ghostwriter.linux import app_window, desktop, hyprland, shortcuts, volume
 from ghostwriter.window import TITLE, Api
 
@@ -16,7 +15,7 @@ from ghostwriter.window import TITLE, Api
 def _api(folder):
     return Api(settings_path=folder / "settings.json", dictionary_path=folder / "dictionary.txt",
                history_path=folder / "history.db", startup_path=folder / "startup.json",
-               login_folder=folder / "autostart")
+               login_folder=folder / "autostart", tier_path=folder / "tier.json")
 
 
 def test_the_page_lets_the_desktop_draw_the_frame_and_names_the_system(tmp_path):
@@ -25,13 +24,10 @@ def test_the_page_lets_the_desktop_draw_the_frame_and_names_the_system(tmp_path)
     assert state["system"] == desktop.NAME and state["appMenu"] == desktop.APP_MENU
 
 
-def test_settings_shows_whisper_cpp_on_an_nvidia_card_before_the_tray_app_answers(tmp_path, monkeypatch):
-    monkeypatch.setattr(models, "whisper_cpp_installed", lambda: True)
-    api = _api(tmp_path)
-    monkeypatch.setattr(api, "_nvidia_name", lambda: "NVIDIA GeForce RTX 4090")
-    state = api.state()
-    assert (state["engines"], state["engine"]) == (["whisper.cpp"], "whisper.cpp")
-    assert state["modelSize"] == "0.6 GB"
+def test_settings_recommends_phantom_on_an_nvidia_card_before_the_tray_app_picks(tmp_path, monkeypatch):
+    monkeypatch.setattr(desktop, "has_nvidia_card", lambda: True)
+    state = _api(tmp_path).state()
+    assert (state["recommended"], state["tier"], state["modelSize"]) == ("phantom", "phantom", "1.6 GB")
 
 
 def test_the_start_at_login_switch_adds_and_removes_the_autostart_entry(tmp_path):
