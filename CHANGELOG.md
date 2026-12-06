@@ -35,20 +35,14 @@ Ghostwriter comes to Linux on Omarchy, and installs like a normal app on both sy
 - Every PC dictates with whisper.cpp, NVIDIA cards included. It matched faster-whisper's accuracy and speed on an RTX 4090.
 - Graphics built into the processor get Wisp, which heard a 6 second clip in about 0.6 s on an Intel UHD 770 (under Linux), where the compressed large model took about 6 s.
 - Dictionary fixes also match when Whisper puts a comma between the words, so `cloud code -> Claude Code` fixes "Cloud, Code." too. A period still ends the match, so a fix never joins two sentences.
-- On Linux, your settings, dictionary, history, and logs live in `~/.local/share/ghostwriter`, outside the program folder. A copy that kept them in its own folder moves them there the first time it starts.
-- On Linux, Settings and the welcome no longer claim the hotkey is hidden from the app in front, since only Windows hides it there.
+- On Linux, your settings, dictionary, history, and logs live in `~/.local/share/ghostwriter`, outside the program folder.
+- Speech models download as plain files into Ghostwriter's own folder (`%LOCALAPPDATA%\Ghostwriter\models` on Windows, `~/.cache/ghostwriter/models` on Linux). Models downloaded by earlier versions are still used where they work, so nothing is downloaded again without need.
 
 ### Removed
 - faster-whisper and its NVIDIA-only libraries, so installs on NVIDIA PCs are about 2.3 GB smaller. An update removes them from an existing install.
 
 ### Fixed
-- Wisp couldn't load on Windows once downloaded, so switching to it failed, and a PC set to Wisp wouldn't start. Ghostwriter now keeps the speech models it downloads as plain files in its own folder (`%LOCALAPPDATA%\Ghostwriter\models` on Windows, `~/.cache/ghostwriter/models` on Linux). Models downloaded by earlier versions are still used where they work, so nothing is downloaded again without need.
-- Picking a speech model again after it failed to load, with another one picked in between, now tries it again instead of doing nothing. A model picked while another was still loading now loads even if that one fails.
-- On Linux with an NVIDIA card, the speech engine no longer crashes as Ghostwriter quits (about one quit in eight, inside NVIDIA's driver while the engine cleaned up). Ghostwriter now ends it outright, as it already did on Windows, so no crash reports pile up.
-- On Linux, quitting Ghostwriter or its window while a sound plays no longer crashes it on the way out (about one quit in ten, inside PipeWire's sound plugin).
-- The app window opens on Linux PCs with an NVIDIA card. Under Wayland, NVIDIA's driver closed it before it showed, so there the window now draws without WebKit's DMA-BUF mode. If the window ever closes on its own, the reason is in logs/window.log.
 - The first dictation after Ghostwriter starts is as quick as the rest with whisper.cpp. Its warm-up used to be skipped as silence, so the first dictation paid the graphics card's startup cost (up to a second).
-- On Linux, the old clipboard comes back even when Hyprland refuses the paste keys.
 
 ## [1.7.0] - 2026-11-22
 
