@@ -104,9 +104,13 @@ class SpeechEngine:
                 startup.write(self.status_path, model="failed", tier=tier, running=self.name, device=self.device)
                 with self._lock:
                     self._failed = tier
-                    self._switching = False
+                    picked_another = self._wanted != tier  # while it loaded, which still gets its turn
+                    if not picked_another:
+                        self._switching = False
                 if self.on_switched:
                     self.on_switched(tier, False)
+                if picked_another:
+                    continue
                 return
             with self._in_use:
                 old, self._engine, self.name = self._engine, new, tier

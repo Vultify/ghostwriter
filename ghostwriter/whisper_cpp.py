@@ -46,7 +46,8 @@ class WhisperCppError(RuntimeError):
 
 def model_paths(model: str, on_progress: DownloadProgress = lambda done, total: None) -> tuple[Path, Path]:
     """A tier's speech model and the silence detector, downloaded on first use."""
-    return model_file(WHISPER_CPP_REPO, model, on_progress), model_file(VAD_REPO, VAD_MODEL)
+    vad = model_file(VAD_REPO, VAD_MODEL)  # first, since it's small: the progress bar then ends when it's all done
+    return model_file(WHISPER_CPP_REPO, model, on_progress), vad
 
 
 def pick_device(server_log: str) -> tuple[int, str] | None:

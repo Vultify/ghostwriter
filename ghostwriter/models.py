@@ -72,10 +72,12 @@ def whisper_cpp_installed() -> bool:
     return WHISPER_SERVER.exists()
 
 
-def downloaded(name: str, folder: Path = MODELS_DIR) -> bool:
-    """Whether a tier's model and the silence detector are both on this PC."""
+def downloaded(name: str, folder: Path = MODELS_DIR, behind_links: bool = False) -> bool:
+    """Whether a tier's model and the silence detector are both on this PC, ready to load. behind_links also counts
+    ones the Hugging Face cache keeps behind links on Windows, which are downloaded again before they're used: they
+    still mean Ghostwriter ran here before, so it isn't a first run."""
     files = ((WHISPER_CPP_REPO, BY_NAME[name].model), (VAD_REPO, VAD_MODEL))
-    return all(on_disk(repo, file, folder) for repo, file in files)
+    return all(on_disk(repo, file, folder, behind_links) for repo, file in files)
 
 
 def model_file(repo: str, file: str, on_progress: DownloadProgress = lambda done, total: None,
@@ -93,7 +95,7 @@ def model_file(repo: str, file: str, on_progress: DownloadProgress = lambda done
     return target / file
 
 
-def on_disk(repo: str, file: str, folder: Path = MODELS_DIR) -> Path | None:
+def on_disk(repo: str, file: str, folder: Path = MODELS_DIR, behind_links: bool = False) -> Path | None:
     """Where a model file already is: Ghostwriter's own models folder, or the Hugging Face library's cache, where
     versions before 2.0.0 downloaded them, at any version, so nothing already downloaded is downloaded again."""
     own = folder / repo.replace("/", "--") / file
@@ -101,16 +103,16 @@ def on_disk(repo: str, file: str, folder: Path = MODELS_DIR) -> Path | None:
         return own
     for revision in (REVISIONS[repo], None):  # None: whatever version is already on disk
         cached = try_to_load_from_cache(repo, file, revision=revision)
-        if isinstance(cached, str) and _usable(Path(cached)):
+        if isinstance(cached, str) and _usable(Path(cached), behind_links):
             return Path(cached)
     return None
 
 
-def _usable(path: Path) -> bool:
+def _usable(path: Path, behind_links: bool = False) -> bool:
     """The cache's newer downloads reach each file through two links. On Windows, Ghostwriter sometimes couldn't
     follow them while every other program could (2026-12-06, a Wisp model that wouldn't load), so there only a plain
     file counts, and one behind links is downloaded again into the models folder."""
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not behind_links:
         return path.is_file() and not path.is_symlink()
     return path.is_file()
 
