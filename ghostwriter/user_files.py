@@ -12,6 +12,10 @@ from ghostwriter.paths import OLD_USER_DIR, USER_DIR
 # The folder's own names for my files; history.db's journal goes along if a crash left one behind.
 MOVED = ("settings.json", "dictionary.txt", "dictionary-dates.json", "history.db", "history.db-journal",
          "startup.json", "lowered-sounds.json", "app-icons", "recordings", "logs")
+# The ones that matter if left behind: the old program stays with them, so they aren't stranded. Logs and status
+# files left behind don't hold it up.
+PERSONAL = ("settings.json", "dictionary.txt", "dictionary-dates.json", "history.db", "history.db-journal",
+            "app-icons", "recordings")
 _PARTIAL = ".moving"  # a copy to another drive that hasn't finished yet
 # Everything the old one-line install (get.ps1 and install.bat) put in its folder, in any version. Anything else in
 # there, like a file someone saved there themselves, is left alone. The ghostwriter folder goes last, since it's how

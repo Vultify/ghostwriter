@@ -325,9 +325,10 @@ def main() -> None:
     moved, left, error = _move_user_files() if claimed else ([], [], None)
     _set_up_logging()
     _log_move(moved, left, error)
-    # With files left behind (the new folder already had its own), the old program stays, so they aren't stranded in
-    # a folder nothing can open.
-    if claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not left and not error:
+    # With personal files left behind (the new folder already had its own), the old program stays, so they aren't
+    # stranded in a folder nothing can open.
+    if (claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not error
+            and not set(left) & set(user_files.PERSONAL)):
         # Its own thread, since a gigabyte of small files takes a while to delete.
         threading.Thread(target=_remove_one_line_install, args=(user_files.OLD_USER_DIR,), name="Old install",
                          daemon=True).start()
