@@ -52,6 +52,9 @@ DOWNLOAD_MESSAGE = (
     "Downloading the speech model (about {size}). This only happens once and can take a few minutes. "
     "I'll let you know when it's ready."
 )
+# A later download from a tray-only start, like one after an update: no Ready notice follows it, so none is promised.
+DOWNLOAD_AGAIN_MESSAGE = ("Downloading the speech model (about {size}). It can take a few minutes, and dictation "
+                          "works once it's done.")
 SLOW_MESSAGE = (
     "Ghostwriter couldn't find a graphics card it can use, so it's running on the processor. Each dictation can "
     "take 10 seconds or more. Updating your graphics drivers may fix it."
@@ -372,7 +375,8 @@ def _run() -> None:
     if not models.downloaded(tier):
         log.info("Downloading %s's speech model", models.tier(tier).label)
         if not show_window:  # like a model downloaded again after an update, with no window to show it in
-            tray.notify(DOWNLOAD_MESSAGE.format(size=models.tier(tier).size))
+            message = DOWNLOAD_MESSAGE if first_run else DOWNLOAD_AGAIN_MESSAGE
+            tray.notify(message.format(size=models.tier(tier).size))
 
     speech = SpeechEngine()
     tier = _load_first_tier(speech, tier, first_run, picker if settings.tier == models.AUTO else None)

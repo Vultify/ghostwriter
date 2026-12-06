@@ -105,7 +105,7 @@ class SpeechEngine:
                 with self._lock:
                     picked_another = self._wanted != tier  # while it loaded, which still gets its turn
                     if not picked_another:
-                        self._failed = tier  # with another pick made since, picking it again is a real retry
+                        self._failed = tier  # asked for again with nothing else picked, it's left alone
                         self._switching = False
                 if self.on_switched:
                     self.on_switched(tier, False)

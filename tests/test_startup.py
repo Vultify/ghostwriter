@@ -95,8 +95,17 @@ def test_a_model_in_the_old_cache_means_it_isnt_a_first_run(monkeypatch, tmp_pat
     try:
         (snapshot / models.WISP.model).symlink_to(tmp_path / "gone")  # a link that leads nowhere
     except OSError:
-        (snapshot / models.WISP.model).write_bytes(b"model")  # this PC can't make links (needs Developer Mode)
+        pytest.skip("this PC can't make links (needs Developer Mode)")
     assert models.used_before(tmp_path / "models", cache)
+
+
+def test_the_faster_whisper_model_from_before_2_0_0_means_it_isnt_a_first_run(monkeypatch, tmp_path):
+    """NVIDIA PCs used faster-whisper before the tiers, so they may have none of the tiers' models."""
+    monkeypatch.setattr(models, "try_to_load_from_cache", lambda repo, name, revision=None: None)
+    snapshot = tmp_path / "hub" / "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo" / "snapshots" / "abc123"
+    snapshot.mkdir(parents=True)
+    (snapshot / "model.bin").write_bytes(b"model")
+    assert models.used_before(tmp_path / "models", tmp_path / "hub")
 
 
 def test_a_tier_counts_as_downloaded_only_with_the_silence_detector_too(monkeypatch, tmp_path):

@@ -23,6 +23,7 @@ log = logging.getLogger("ghostwriter")
 
 WHISPER_CPP_REPO = "ggerganov/whisper.cpp"
 VAD_REPO = "ggml-org/whisper-vad"
+_FASTER_WHISPER_REPO = "mobiuslabsgmbh/faster-whisper-large-v3-turbo"  # before 2.0.0, only to tell it isn't new here
 VAD_MODEL = "ggml-silero-v5.1.2.bin"  # skips silence, so quiet stretches aren't heard as words
 # The exact version of each model repo Ghostwriter was tested with, so a change upstream never reaches an install
 # untested. Bump one on purpose, after testing it.
@@ -86,13 +87,18 @@ def used_before(folder: Path = MODELS_DIR, cache: Path | None = None) -> bool:
     the cache's own entry without following its links, which Ghostwriter couldn't always do."""
     if any(downloaded(each.name, folder) for each in TIERS):
         return True
-    snapshots = Path(cache or HF_HUB_CACHE) / f"models--{WHISPER_CPP_REPO.replace('/', '--')}" / "snapshots"
-    try:
-        versions = [version for version in snapshots.iterdir() if version.is_dir()]
-    except OSError:
-        return False
-    # lexists: the entry itself, whether or not its links can be followed
-    return any(os.path.lexists(version / each.model) for version in versions for each in TIERS)
+    # The tiers' models, and the faster-whisper model NVIDIA PCs used before 2.0.0.
+    earlier = [(WHISPER_CPP_REPO, each.model) for each in TIERS] + [(_FASTER_WHISPER_REPO, "model.bin")]
+    for repo, file in earlier:
+        snapshots = Path(cache or HF_HUB_CACHE) / f"models--{repo.replace('/', '--')}" / "snapshots"
+        try:
+            versions = [version for version in snapshots.iterdir() if version.is_dir()]
+        except OSError:
+            continue
+        # lexists: the entry itself, whether or not its links can be followed
+        if any(os.path.lexists(version / file) for version in versions):
+            return True
+    return False
 
 
 def model_file(repo: str, file: str, on_progress: DownloadProgress = lambda done, total: None,
