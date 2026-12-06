@@ -362,7 +362,7 @@ def _run() -> None:
     picker = TierPicker()
     tier = settings.tier if settings.tier != models.AUTO else picker.start(desktop.has_nvidia_card())
     # The first run is a new install's first download. Any later tier's first download is a switch.
-    first_run = not any(models.downloaded(each.name, behind_links=True) for each in models.TIERS)
+    first_run = not models.used_before()
     last_device = startup.read().get("device")  # from the last run, before this run's status replaces it
     # Written before the window opens, so on the first run it opens on the welcome and shows the download.
     startup.write(model="loading" if models.downloaded(tier) else "downloading", tier=tier, first_run=first_run)
@@ -371,7 +371,7 @@ def _run() -> None:
         open_window()
     if not models.downloaded(tier):
         log.info("Downloading %s's speech model", models.tier(tier).label)
-        if first_run and not show_window:
+        if not show_window:  # like a model downloaded again after an update, with no window to show it in
             tray.notify(DOWNLOAD_MESSAGE.format(size=models.tier(tier).size))
 
     speech = SpeechEngine()

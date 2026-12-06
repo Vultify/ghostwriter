@@ -6,12 +6,14 @@ tiers are named by how strong a PC they're for, and Ghostwriter picks one on its
 """
 
 import logging
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from huggingface_hub import snapshot_download, try_to_load_from_cache
+from huggingface_hub.constants import HF_HUB_CACHE
 from huggingface_hub.utils import tqdm as hf_tqdm
 
 from ghostwriter.paths import MODELS_DIR, WHISPER_SERVER
@@ -72,12 +74,25 @@ def whisper_cpp_installed() -> bool:
     return WHISPER_SERVER.exists()
 
 
-def downloaded(name: str, folder: Path = MODELS_DIR, behind_links: bool = False) -> bool:
-    """Whether a tier's model and the silence detector are both on this PC, ready to load. behind_links also counts
-    ones the Hugging Face cache keeps behind links on Windows, which are downloaded again before they're used: they
-    still mean Ghostwriter ran here before, so it isn't a first run."""
+def downloaded(name: str, folder: Path = MODELS_DIR) -> bool:
+    """Whether a tier's model and the silence detector are both on this PC, ready to load."""
     files = ((WHISPER_CPP_REPO, BY_NAME[name].model), (VAD_REPO, VAD_MODEL))
-    return all(on_disk(repo, file, folder, behind_links) for repo, file in files)
+    return all(on_disk(repo, file, folder) for repo, file in files)
+
+
+def used_before(folder: Path = MODELS_DIR, cache: Path | None = None) -> bool:
+    """Whether Ghostwriter downloaded a speech model on this PC before, so it isn't a first run. That counts one the
+    Hugging Face cache keeps behind links on Windows, which is downloaded again before it's used, and is judged by
+    the cache's own entry without following its links, which Ghostwriter couldn't always do."""
+    if any(downloaded(each.name, folder) for each in TIERS):
+        return True
+    snapshots = Path(cache or HF_HUB_CACHE) / f"models--{WHISPER_CPP_REPO.replace('/', '--')}" / "snapshots"
+    try:
+        versions = [version for version in snapshots.iterdir() if version.is_dir()]
+    except OSError:
+        return False
+    # lexists: the entry itself, whether or not its links can be followed
+    return any(os.path.lexists(version / each.model) for version in versions for each in TIERS)
 
 
 def model_file(repo: str, file: str, on_progress: DownloadProgress = lambda done, total: None,
@@ -95,7 +110,7 @@ def model_file(repo: str, file: str, on_progress: DownloadProgress = lambda done
     return target / file
 
 
-def on_disk(repo: str, file: str, folder: Path = MODELS_DIR, behind_links: bool = False) -> Path | None:
+def on_disk(repo: str, file: str, folder: Path = MODELS_DIR) -> Path | None:
     """Where a model file already is: Ghostwriter's own models folder, or the Hugging Face library's cache, where
     versions before 2.0.0 downloaded them, at any version, so nothing already downloaded is downloaded again."""
     own = folder / repo.replace("/", "--") / file
@@ -103,16 +118,16 @@ def on_disk(repo: str, file: str, folder: Path = MODELS_DIR, behind_links: bool 
         return own
     for revision in (REVISIONS[repo], None):  # None: whatever version is already on disk
         cached = try_to_load_from_cache(repo, file, revision=revision)
-        if isinstance(cached, str) and _usable(Path(cached), behind_links):
+        if isinstance(cached, str) and _usable(Path(cached)):
             return Path(cached)
     return None
 
 
-def _usable(path: Path, behind_links: bool = False) -> bool:
+def _usable(path: Path) -> bool:
     """The cache's newer downloads reach each file through two links. On Windows, Ghostwriter sometimes couldn't
     follow them while every other program could (2026-12-06, a Wisp model that wouldn't load), so there only a plain
     file counts, and one behind links is downloaded again into the models folder."""
-    if sys.platform == "win32" and not behind_links:
+    if sys.platform == "win32":
         return path.is_file() and not path.is_symlink()
     return path.is_file()
 

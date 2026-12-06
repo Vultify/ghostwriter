@@ -103,9 +103,9 @@ class SpeechEngine:
                 log.exception("Couldn't switch to %s", models.tier(tier).label)
                 startup.write(self.status_path, model="failed", tier=tier, running=self.name, device=self.device)
                 with self._lock:
-                    self._failed = tier
                     picked_another = self._wanted != tier  # while it loaded, which still gets its turn
                     if not picked_another:
+                        self._failed = tier  # with another pick made since, picking it again is a real retry
                         self._switching = False
                 if self.on_switched:
                     self.on_switched(tier, False)

@@ -79,13 +79,24 @@ def test_a_model_behind_the_huggingface_caches_links_is_downloaded_again_on_wind
     except OSError:
         pytest.skip("this PC can't make links (needs Developer Mode)")
     calls = _fake_hub(monkeypatch, cached={models.REVISIONS[models.WHISPER_CPP_REPO]: str(link)})
-    own = tmp_path / "models"
-    assert models.on_disk(models.WHISPER_CPP_REPO, models.WISP.model, own) is None
-    # Still a sign Ghostwriter ran here before, so an update doesn't open the welcome as if it were a first run.
-    assert models.on_disk(models.WHISPER_CPP_REPO, models.WISP.model, own, behind_links=True) == link
     path = models.model_file(models.WHISPER_CPP_REPO, models.WISP.model, folder=tmp_path / "models")
     assert path == tmp_path / "models" / "ggerganov--whisper.cpp" / models.WISP.model and not path.is_symlink()
     assert len(calls) == 1
+
+
+def test_a_model_in_the_old_cache_means_it_isnt_a_first_run(monkeypatch, tmp_path):
+    """Even one behind links Ghostwriter can't follow: the cache's entry is enough, so an update doesn't open the
+    welcome as if Ghostwriter were new on this PC."""
+    monkeypatch.setattr(models, "try_to_load_from_cache", lambda repo, name, revision=None: None)
+    cache = tmp_path / "hub"
+    assert not models.used_before(tmp_path / "models", cache)
+    snapshot = cache / "models--ggerganov--whisper.cpp" / "snapshots" / "abc123"
+    snapshot.mkdir(parents=True)
+    try:
+        (snapshot / models.WISP.model).symlink_to(tmp_path / "gone")  # a link that leads nowhere
+    except OSError:
+        (snapshot / models.WISP.model).write_bytes(b"model")  # this PC can't make links (needs Developer Mode)
+    assert models.used_before(tmp_path / "models", cache)
 
 
 def test_a_tier_counts_as_downloaded_only_with_the_silence_detector_too(monkeypatch, tmp_path):
