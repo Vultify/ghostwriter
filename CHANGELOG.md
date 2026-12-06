@@ -22,7 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Wisp couldn't load on Windows once downloaded, so switching to it failed, and a PC set to Wisp wouldn't start. Ghostwriter now keeps the speech models it downloads as plain files in its own folder (`%LOCALAPPDATA%\Ghostwriter\models` on Windows, `~/.cache/ghostwriter/models` on Linux). Models downloaded by earlier versions are still used where they work, so nothing is downloaded again without need.
-- Picking a speech model again after it failed to load, with another one picked in between, now tries it again instead of doing nothing.
+- Picking a speech model again after it failed to load, with another one picked in between, now tries it again instead of doing nothing. A model picked while another was still loading now loads even if that one fails.
 
 ## [1.8.0] - 2026-11-29
 
