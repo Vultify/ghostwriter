@@ -1,4 +1,4 @@
-"""My files moving out of the program folder on Linux, once, without ever replacing one that's already moved."""
+"""My files moving out of where an older copy kept them, once, without ever replacing one that's already moved."""
 
 import errno
 import inspect
@@ -112,3 +112,86 @@ def _rename_across_drives(rename):
             return rename(self, target)  # the last step happens on the target's own drive
         raise OSError(errno.EXDEV, "Invalid cross-device link")
     return refuse
+
+
+def test_a_setup_install_keeps_my_files_in_appdata_and_a_git_checkout_in_its_own_folder(tmp_path):
+    environ = {"APPDATA": str(tmp_path / "Roaming")}
+    assert paths.user_dir("win32", True, environ, tmp_path) == tmp_path / "Roaming" / "Ghostwriter"
+    assert paths.user_dir("win32", False, environ, tmp_path) == paths.PROJECT
+    tests = {**environ, "GHOSTWRITER_USER_DIR": str(tmp_path / "tests")}
+    assert paths.user_dir("win32", True, tests, tmp_path) == tmp_path / "tests"
+
+
+def test_a_setup_install_takes_my_files_from_the_one_line_install_it_replaces(tmp_path):
+    environ = {"APPDATA": str(tmp_path / "Roaming")}
+    one_line_install = tmp_path / "Ghostwriter"
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None  # never installed that way
+    (one_line_install / "ghostwriter").mkdir(parents=True)
+    (one_line_install / "ghostwriter" / "__init__.py").write_text('__version__ = "1.7.0"\n', encoding="utf-8")
+    assert paths.old_user_dir("win32", True, environ, tmp_path) == one_line_install
+    assert paths.old_user_dir("win32", False, environ, tmp_path) is None  # a git checkout keeps its own
+    tests = {**environ, "GHOSTWRITER_USER_DIR": str(tmp_path / "tests")}
+    assert paths.old_user_dir("win32", True, tests, tmp_path) is None
+    (one_line_install / paths.SETUP_MARKER).write_text("2.0.0", encoding="ascii")  # the setup's own copy is there
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+    (one_line_install / paths.SETUP_MARKER).unlink()
+    (one_line_install / ".git").mkdir()  # someone's own checkout in that folder is left alone
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+
+
+def test_the_old_one_line_install_goes_once_my_files_have_moved(tmp_path):
+    folder = tmp_path / "Ghostwriter"
+    for name in (".venv/Scripts", ".python", "ghostwriter", "scripts"):
+        (folder / name).mkdir(parents=True)
+    for name in (".installed", "install.bat", "get.ps1", "README.md", "ghostwriter/__init__.py", ".venv/Scripts/x"):
+        (folder / name).write_text("program", encoding="utf-8")
+    assert user_files.remove_one_line_install(folder) == []
+    assert not folder.exists()
+
+
+def test_an_old_install_that_wont_all_go_is_still_recognized_for_next_time(tmp_path, monkeypatch):
+    """Something holding a file in .venv mustn't leave a gigabyte behind for good: the ghostwriter folder stays, so
+    the next start still knows the folder and tries again."""
+    folder = tmp_path / "Ghostwriter"
+    for name in (".venv", ".python", "ghostwriter"):
+        (folder / name).mkdir(parents=True)
+    (folder / "ghostwriter" / "__init__.py").write_text("program", encoding="utf-8")
+    remove = user_files._remove
+
+    def locked(path):
+        if path.name == ".venv":
+            raise PermissionError("in use")
+        remove(path)
+
+    monkeypatch.setattr(user_files, "_remove", locked)
+    assert user_files.remove_one_line_install(folder) == [".venv", "ghostwriter"]
+    assert sorted(path.name for path in folder.iterdir()) == [".venv", "ghostwriter"]
+    monkeypatch.setattr(user_files, "_remove", remove)
+    assert user_files.remove_one_line_install(folder) == []
+    assert not folder.exists()
+
+
+def test_a_setup_install_takes_my_files_from_the_folder_get_ps1_noted(tmp_path):
+    """A 1.7.0 copy unzipped somewhere else: get.ps1 writes its folder down, since the new copy can't guess it."""
+    environ = {"APPDATA": str(tmp_path / "Roaming")}
+    unzipped = tmp_path / "Apps" / "ghostwriter-main"
+    (unzipped / "ghostwriter").mkdir(parents=True)
+    (unzipped / "ghostwriter" / "__init__.py").write_text('__version__ = "1.7.0"\n', encoding="utf-8")
+    note = tmp_path / "Roaming" / "Ghostwriter" / paths.OLD_INSTALL_NOTE
+    note.parent.mkdir(parents=True)
+    note.write_text("﻿" + str(unzipped) + "\r\n", encoding="utf-8")  # however PowerShell writes it
+    assert paths.old_user_dir("win32", True, environ, tmp_path) == unzipped
+    assert paths.old_user_dir("win32", False, environ, tmp_path) is None
+    (unzipped / ".git").mkdir()  # never someone's own checkout
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+    note.write_text("ghostwriter-main", encoding="utf-8")  # never a folder relative to wherever it starts
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+
+
+def test_removing_the_old_install_leaves_anything_it_didnt_put_there(tmp_path):
+    folder = tmp_path / "Ghostwriter"
+    (folder / "ghostwriter").mkdir(parents=True)
+    (folder / "install.bat").write_text("program", encoding="utf-8")
+    (folder / "my notes.txt").write_text("mine", encoding="utf-8")
+    user_files.remove_one_line_install(folder)
+    assert [path.name for path in folder.iterdir()] == ["my notes.txt"]

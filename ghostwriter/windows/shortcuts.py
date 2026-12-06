@@ -1,13 +1,13 @@
-"""Windows shortcuts that start Ghostwriter with no terminal window: one in the Start menu, made by install.bat, and
-one in the Startup folder while "Start with Windows" is on."""
+"""Windows shortcuts that start Ghostwriter with no terminal window: one in the Start menu, made by the setup .exe (or
+by install.bat in a git checkout), and one in the Startup folder while "Start with Windows" is on."""
 
 import os
 import subprocess
 from pathlib import Path
 
-from ghostwriter.paths import ICON_PATH, PROJECT
+from ghostwriter.paths import ICON_PATH, PROJECT, PYTHON
 
-PYTHONW = PROJECT / ".venv" / "Scripts" / "pythonw.exe"  # pythonw runs without opening a terminal
+PYTHONW = PYTHON  # pythonw, which runs without opening a terminal
 SHORTCUT_NAME = "Ghostwriter.lnk"
 LOGIN_ARGUMENTS = "-m ghostwriter --tray"  # at login, just the ghost in the tray, no window
 

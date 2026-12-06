@@ -10,7 +10,6 @@ from ghostwriter.windows import win32
 from ghostwriter.windows.win32 import kernel32
 
 NO_WINDOW = subprocess.CREATE_NO_WINDOW  # creationflags for a program that shouldn't flash a console
-NEW_CONSOLE = subprocess.CREATE_NEW_CONSOLE  # creationflags for a program that should get its own console
 
 log = logging.getLogger("ghostwriter")
 

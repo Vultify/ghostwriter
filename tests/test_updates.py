@@ -2,6 +2,7 @@
 
 import io
 import json
+import sys
 
 import pytest
 
@@ -39,6 +40,7 @@ def update_check(monkeypatch):
     """Run the tray's update check against a pretend GitHub and a pretend yes or no answer."""
     started = []
     monkeypatch.setattr(updates, "is_git_checkout", lambda: False)
+    monkeypatch.setattr(app, "SETUP_INSTALL", True)
     monkeypatch.setattr(updates, "start_update", lambda: started.append(True))
     monkeypatch.setattr(app, "__version__", "1.1.0")
     monkeypatch.setattr(updates, "__version__", "1.1.0")
@@ -69,6 +71,14 @@ def test_offline_or_unreachable(update_check):
 
 
 def test_a_newer_version_updates_only_when_you_say_yes(update_check):
+    # On Windows the setup downloads before anything shows, so a notice says so; the AppImage says it itself.
+    downloading = ["Downloading the new version of Ghostwriter. It starts again when it's done."]
+    assert update_check("1.2.0", answer=True) == (downloading if sys.platform == "win32" else [], True)
+
+
+def test_a_copy_the_setup_didnt_install_shows_no_downloading_notice(update_check, monkeypatch):
+    """get.ps1's own window says what it's doing there, so there's no notice next to it."""
+    monkeypatch.setattr(app, "SETUP_INSTALL", False)
     assert update_check("1.2.0", answer=True) == ([], True)
 
 

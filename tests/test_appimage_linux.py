@@ -14,7 +14,7 @@ import pytest
 if sys.platform != "linux":
     pytest.skip("the AppImage is Linux only", allow_module_level=True)
 
-from ghostwriter import paths  # noqa: E402
+from ghostwriter import paths, releases  # noqa: E402
 from ghostwriter.linux import appimage, install, omarchy_dictation, shortcuts, tray_icon  # noqa: E402
 
 
@@ -104,7 +104,7 @@ def _fake_github(monkeypatch, body: bytes, digest: str | None):
     if digest is not None:
         asset["digest"] = digest
     release = json.dumps({"tag_name": "v9.0.0", "assets": [asset]}).encode()
-    monkeypatch.setattr(appimage.urllib.request, "urlopen",
+    monkeypatch.setattr(releases.urllib.request, "urlopen",
                         lambda request, timeout: FakeResponse(release if "api.github" in request.full_url else body))
     monkeypatch.setattr(appimage, "_notify", lambda text: None)
 

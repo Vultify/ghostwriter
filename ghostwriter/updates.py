@@ -8,10 +8,8 @@ from pathlib import Path
 
 from ghostwriter import __version__
 from ghostwriter.paths import PROJECT as INSTALL_DIR
+from ghostwriter.releases import LATEST_RELEASE_URL
 from ghostwriter.system import install
-
-REPO = "Vultify/ghostwriter"
-LATEST_RELEASE_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 
 
 def latest_version(timeout: float = 10) -> str:

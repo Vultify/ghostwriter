@@ -224,6 +224,7 @@ def test_switching_real_tiers_back_and_forth(spoken, tmp_path):
     finally:
         engine.close()
     assert heard[0] == heard[2] == "Deploy the MySQL backup tonight and send the link to Brightwater Detailing."
-    # Wisp hears the robot voice less well (once "Diploipa, my seek will mark up tonight..."), but it does hear it.
-    assert "send the link to brightwater detailing" in heard[1].lower()
+    # Wisp hears the robot voice less well (once "Diploipa, my seek will mark up tonight...", and "send a link" on
+    # 2026-12-06), but it does hear it.
+    assert "link to brightwater detailing" in heard[1].lower()
     assert reported == [(models.WISP.name, "ready"), (models.SPIRIT.name, "ready")]

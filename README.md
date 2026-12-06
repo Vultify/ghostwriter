@@ -12,17 +12,15 @@ Version 1.8.0, for Windows and for Linux on Omarchy. It's what I use every day i
 
 ### Windows
 
-Open **PowerShell** and paste:
+Download **[Ghostwriter-Setup.exe](https://github.com/Vultify/ghostwriter/releases/latest/download/Ghostwriter-Setup.exe)** and run it. It installs just for you, with no admin prompt, adds Ghostwriter to the Start menu, and starts it. The first start opens a short welcome: it downloads the speech model picked for your PC (0.15 to 1.6 GB, one time only) with a progress bar, then lets you pick your hotkey and try it out.
 
-```
-irm https://raw.githubusercontent.com/Vultify/ghostwriter/main/get.ps1 | iex
-```
+The setup isn't signed yet, so Windows may say it protected your PC. Click **More info**, then **Run anyway**.
 
-That downloads the latest version into a `Ghostwriter` folder in your user folder, installs its own copy of Python and its packages inside that folder, adds Ghostwriter to the Start menu, and starts it. The first start opens a short welcome: it downloads the speech model picked for your PC (0.15 to 1.6 GB, one time only) with a progress bar, then lets you pick your hotkey and try it out.
+**Updating:** right click the ghost in the tray and choose **Check for updates**, or use the button at the bottom of the window's sidebar. It downloads the new setup, checks it against the release's checksum, and installs it, and Ghostwriter starts again in the tray. Your dictionary, settings, and history are kept.
 
-**Updating:** right click the ghost in the tray and choose **Check for updates**, or run the same command again. Your dictionary, settings, and history are kept.
+**Uninstalling:** Settings > Apps > Installed apps > Ghostwriter > Uninstall. It asks whether to remove your files and the speech model too, or keep them for a later install.
 
-**Without the command:** click **Code**, then **Download ZIP** on GitHub, unzip it wherever you want Ghostwriter to live, and double click **install.bat** in that folder.
+**Installed with the old PowerShell command?** Check for updates moves you to the setup by itself. Your files come along, and the old `Ghostwriter` folder in your user folder is removed.
 
 Ghostwriter runs on any graphics card (NVIDIA, AMD, Intel, and graphics built into the processor) with whisper.cpp, and picks a speech model tier to match it:
 
@@ -32,7 +30,7 @@ Ghostwriter runs on any graphics card (NVIDIA, AMD, Intel, and graphics built in
 | **Spirit** | Laptops and mid-range PCs | Whisper large-v3-turbo, compressed | 0.6 GB |
 | **Wisp** | Older or low-power PCs | Whisper base.en | 0.15 GB |
 
-PCs with an NVIDIA card start on Phantom. Everything else starts on Wisp, so the first dictation works within a minute, then times itself on a short clip and moves up in the background while the next tier would still feel quick. You can pick a tier yourself in Settings. If an install gets interrupted, running it again picks up where it left off.
+PCs with an NVIDIA card start on Phantom. Everything else starts on Wisp, so the first dictation works within a minute, then times itself on a short clip and moves up in the background while the next tier would still feel quick. You can pick a tier yourself in Settings.
 
 ### Omarchy (Linux)
 
@@ -48,15 +46,7 @@ That downloads Ghostwriter as one file into `~/Applications`, lets it run, and s
 
 ## Usage
 
-Open the Start menu, type **Ghostwriter**, and press Enter. The Ghostwriter window opens, and the ghost in the system tray means it's running. Closing the window keeps Ghostwriter running in the tray; click the ghost to open the window again.
-
-To run it in a terminal instead, with the log printed as you go (add `--tray` to start without the window):
-
-```
-.venv\Scripts\python -m ghostwriter
-```
-
-Only one copy runs at a time; starting it again just opens the window.
+Open the Start menu, type **Ghostwriter**, and press Enter. The Ghostwriter window opens, and the ghost in the system tray means it's running. Closing the window keeps Ghostwriter running in the tray; click the ghost to open the window again. Only one copy runs at a time; starting it again just opens the window.
 
 Hold the hotkey, talk, and let go. The text is pasted where your cursor is, and whatever was on your clipboard is put back right after. The hotkey is **Right Alt**, or **Right Ctrl** on keyboards where Right Alt is AltGr (it types characters like @ and € there), and you can change it in Settings.
 
@@ -75,7 +65,7 @@ For longer stretches, **double tap the hotkey** to lock recording on and talk ha
 - **Settings:** hotkey, hands free and when it stops, microphone with a live test meter, speech model tier (Phantom, Spirit, or Wisp, with the one Ghostwriter picked for your PC marked Recommended), light or dark theme (or follow Windows), six sound styles to pick from (or no sound), the listening pill on or off, how loud other sounds play while you talk (keep playing, 50%, 30%, 10%, or mute), start with Windows, saving history on or off, and buttons to open the log and the folder
 - **Check for updates** at the bottom of the sidebar
 
-The tray menu (right click the ghost) has the hotkey, mic, and sounds too, plus Quit. Changes apply right away and are saved to `settings.json`. The log is at `logs/ghostwriter.log`; it records how long each dictation took, never what you said. These files, your dictionary, and your history live in the Ghostwriter folder on Windows, and in `~/.local/share/ghostwriter` on Linux.
+The tray menu (right click the ghost) has the hotkey, mic, and sounds too, plus Quit. Changes apply right away and are saved to `settings.json`. The log is at `logs/ghostwriter.log`; it records how long each dictation took, never what you said. These files, your dictionary, and your history live in `%APPDATA%\Ghostwriter` on Windows, and in `~/.local/share/ghostwriter` on Linux.
 
 History is saved in `history.db` with your other files and never leaves your PC. Turn it off in Settings to stop saving new dictations, and **Clear history** on the History page deletes everything saved so far.
 
@@ -93,9 +83,19 @@ my sequel -> MySQL
 
 A plain line is a word to spell right. A line with `->` is a fix: what Whisper hears on the left (several versions split by commas), what you want on the right. Fixes ignore capital letters and work with or without spaces, hyphens, or commas between the words.
 
+## Working on Ghostwriter
+
+In a git checkout on Windows, run `install.bat` once. It sets up Python, the exact tested packages, and whisper.cpp inside the checkout. Then start Ghostwriter from there, with the log printed as you go (add `--tray` to start without the window):
+
+```
+.venv\Scripts\python -m ghostwriter
+```
+
+Quit an installed Ghostwriter first, since only one copy runs at a time. A checkout keeps its settings, dictionary, and history in its own folder, apart from an installed copy's, and updates with `git pull`.
+
 ## Tests
 
-The test tools aren't part of a normal install, so add them once (and again after running `install.bat`, which keeps only the packages Ghostwriter itself needs):
+The test tools aren't part of the app, so add them once (and again after running `install.bat`, which keeps only the packages Ghostwriter itself needs):
 
 ```
 .tools\uv.exe pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
@@ -109,13 +109,21 @@ Then run the tests:
 
 The tests briefly use the clipboard (and put it back) and pop up a small test window to paste into. Leave the PC alone for the minute or so they take; if another window grabs focus, the paste tests fail on purpose rather than type into it.
 
+## Building the Windows setup
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\build_setup.ps1
+```
+
+That builds `Ghostwriter-Setup.exe` in `.tools\setup`, with its own Python, the exact tested packages, and whisper.cpp. It needs uv, and downloads [Inno Setup](https://jrsoftware.org/isinfo.php) into `.tools\` by itself. Build releases from a clean checkout.
+
 ## Building the AppImage
 
 `JOBS=4 scripts/build_appimage.sh` builds `Ghostwriter-x86_64.AppImage` in `.tools/appimage`, with its own Python, the exact tested packages, and whisper.cpp built with Vulkan. It runs on Omarchy's own GTK, WebKitGTK, PipeWire, and graphics drivers, which every Omarchy install has. Build releases from a clean checkout.
 
 ## Building whisper.cpp
 
-whisper.cpp doesn't publish a Vulkan build for Windows, so I build it myself and attach it to a GitHub release for the installer to download. Building needs CMake, the Visual Studio C++ build tools, and the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home):
+whisper.cpp doesn't publish a Vulkan build for Windows, so I build it myself and attach it to a GitHub release, where the setup build and `install.bat` download it from. Building needs CMake, the Visual Studio C++ build tools, and the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home):
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\build_whisper_cpp.ps1
