@@ -70,11 +70,16 @@ def test_a_release_without_a_checksum_is_never_downloaded(github, setup_copy, tm
     assert started == []
 
 
-def test_only_a_setup_install_updates_from_here(github, tmp_path):
-    started = github(b"the new setup", None)
-    with pytest.raises(RuntimeError, match="Ghostwriter-Setup.exe"):
-        install.start_update(tmp_path, download_folder=tmp_path / "update")
-    assert started == []
+def test_a_copy_the_setup_didnt_install_updates_through_the_bridge(monkeypatch, tmp_path):
+    """Unzipped and set up with install.bat: get.ps1 closes it, runs the setup, and notes this folder so the setup
+    copy takes its files, the same way a 1.7.0 copy moves over."""
+    started = []
+    monkeypatch.setattr(install.subprocess, "Popen", lambda args, **options: started.append((args, options["env"])))
+    install.start_update(tmp_path, download_folder=tmp_path / "update")
+    [(args, env)] = started
+    assert args[0] == "powershell" and f"irm {install.BRIDGE_URL} | iex" in args[-1]
+    assert env["GHOSTWRITER_HOME"] == str(tmp_path)
+    assert install.BRIDGE_URL.endswith("/main/get.ps1")
 
 
 def test_the_setup_is_built_the_way_the_code_expects():

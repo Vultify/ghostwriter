@@ -325,8 +325,9 @@ def main() -> None:
     moved, left, error = _move_user_files() if claimed else ([], [], None)
     _set_up_logging()
     _log_move(moved, left, error)
-    # Files left behind because the new folder has its own aren't program files, so they stay where they are.
-    if claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not error:
+    # With files left behind (the new folder already had its own), the old program stays, so they aren't stranded in
+    # a folder nothing can open.
+    if claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not left and not error:
         # Its own thread, since a gigabyte of small files takes a while to delete.
         threading.Thread(target=_remove_one_line_install, args=(user_files.OLD_USER_DIR,), name="Old install",
                          daemon=True).start()
@@ -544,10 +545,6 @@ def check_for_updates(tray: Tray) -> None:
     if updates.is_git_checkout():
         tray.notify("This copy of Ghostwriter is a git checkout, so update it with git pull instead.")
         return
-    if sys.platform == "win32" and not SETUP_INSTALL:  # only a copy the setup installed can run the next setup
-        tray.notify("This copy wasn't installed by Ghostwriter-Setup.exe. To update it, download the setup from "
-                    "github.com/Vultify/ghostwriter/releases/latest.")
-        return
     try:
         latest = updates.latest_version()
     except Exception as error:
@@ -560,7 +557,9 @@ def check_for_updates(tray: Tray) -> None:
     question = f"Ghostwriter {latest} is available (you have {__version__}).\n\n{install.UPDATE_QUESTION}"
     if desktop.ask_yes_no(question):
         log.info("Updating to %s", latest)
-        if sys.platform == "win32":  # the setup downloads before anything shows (the AppImage says this itself)
+        # The setup downloads before anything shows. The AppImage, and get.ps1 for a copy the setup didn't install,
+        # say so themselves.
+        if sys.platform == "win32" and SETUP_INSTALL:
             tray.notify("Downloading the new version of Ghostwriter. It starts again when it's done.")
         try:
             updates.start_update()

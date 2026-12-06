@@ -76,6 +76,8 @@
         Say 'Done! Ghostwriter is installed, and it is starting now; look for the ghost by the clock.'
         Say 'It is listed in Settings > Apps > Installed apps, and Check for updates keeps it up to date.'
     } catch {
+        # The note is for the new copy; with no new copy, a later setup run must not act on it.
+        Remove-Item -LiteralPath (Join-Path $env:APPDATA 'Ghostwriter\old-install.txt') -ErrorAction SilentlyContinue
         Say "Something went wrong: $($_.Exception.Message)"
         Say "Check your internet connection and try again, or download $fileName from"
         Say "https://github.com/$repo/releases/latest"
