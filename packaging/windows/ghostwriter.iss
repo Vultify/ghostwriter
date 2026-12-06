@@ -33,6 +33,8 @@ VersionInfoCopyright=Vultify
 ; Per user, so there's no admin prompt, and {autopf} is %LOCALAPPDATA%\Programs.
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\{#AppName}
+; No folder page: Uninstall removes the whole program folder, so it must never be one people picked, like Documents.
+DisableDirPage=yes
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

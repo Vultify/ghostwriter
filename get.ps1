@@ -44,6 +44,11 @@
             }
         }
 
+        # 1.7.0's Check for updates opens this window inside its own folder. Step out of it, or the window's hold on
+        # it would keep the new copy from removing that folder once your files have moved out.
+        Set-Location -LiteralPath $work
+        [Environment]::CurrentDirectory = $work
+
         Say 'Installing. Ghostwriter closes now, and starts again in the tray when it is done...'
         # Waiting on the setup alone: Start-Process -Wait would also wait for the Ghostwriter it starts.
         $process = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
@@ -59,6 +64,8 @@
         Say "Check your internet connection and try again, or download $fileName from"
         Say "https://github.com/$repo/releases/latest"
     } finally {
+        Set-Location -LiteralPath ([IO.Path]::GetTempPath())  # out of $work, so it can go
+        [Environment]::CurrentDirectory = [IO.Path]::GetTempPath()
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

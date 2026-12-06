@@ -554,6 +554,8 @@ def check_for_updates(tray: Tray) -> None:
     question = f"Ghostwriter {latest} is available (you have {__version__}).\n\n{install.UPDATE_QUESTION}"
     if desktop.ask_yes_no(question):
         log.info("Updating to %s", latest)
+        if sys.platform == "win32":  # the setup downloads before anything shows (the AppImage says this itself)
+            tray.notify("Downloading the new version of Ghostwriter. It starts again when it's done.")
         try:
             updates.start_update()
         except Exception as error:

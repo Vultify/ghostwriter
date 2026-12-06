@@ -132,6 +132,9 @@ def test_a_setup_install_takes_my_files_from_the_one_line_install_it_replaces(tm
     assert paths.old_user_dir("win32", False, environ, tmp_path) is None  # a git checkout keeps its own
     tests = {**environ, "GHOSTWRITER_USER_DIR": str(tmp_path / "tests")}
     assert paths.old_user_dir("win32", True, tests, tmp_path) is None
+    (one_line_install / paths.SETUP_MARKER).write_text("2.0.0", encoding="ascii")  # the setup's own copy is there
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+    (one_line_install / paths.SETUP_MARKER).unlink()
     (one_line_install / ".git").mkdir()  # someone's own checkout in that folder is left alone
     assert paths.old_user_dir("win32", True, environ, tmp_path) is None
 
