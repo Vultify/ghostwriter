@@ -1,4 +1,4 @@
-"""My files moving out of the program folder on Linux, once, without ever replacing one that's already moved."""
+"""My files moving out of where an older copy kept them, once, without ever replacing one that's already moved."""
 
 import errno
 import inspect
@@ -112,3 +112,25 @@ def _rename_across_drives(rename):
             return rename(self, target)  # the last step happens on the target's own drive
         raise OSError(errno.EXDEV, "Invalid cross-device link")
     return refuse
+
+
+def test_a_setup_install_keeps_my_files_in_appdata_and_a_git_checkout_in_its_own_folder(tmp_path):
+    environ = {"APPDATA": str(tmp_path / "Roaming")}
+    assert paths.user_dir("win32", True, environ, tmp_path) == tmp_path / "Roaming" / "Ghostwriter"
+    assert paths.user_dir("win32", False, environ, tmp_path) == paths.PROJECT
+    tests = {**environ, "GHOSTWRITER_USER_DIR": str(tmp_path / "tests")}
+    assert paths.user_dir("win32", True, tests, tmp_path) == tmp_path / "tests"
+
+
+def test_a_setup_install_takes_my_files_from_the_one_line_install_it_replaces(tmp_path):
+    environ = {"APPDATA": str(tmp_path / "Roaming")}
+    one_line_install = tmp_path / "Ghostwriter"
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None  # never installed that way
+    (one_line_install / "ghostwriter").mkdir(parents=True)
+    (one_line_install / "ghostwriter" / "__init__.py").write_text('__version__ = "1.7.0"\n', encoding="utf-8")
+    assert paths.old_user_dir("win32", True, environ, tmp_path) == one_line_install
+    assert paths.old_user_dir("win32", False, environ, tmp_path) is None  # a git checkout keeps its own
+    tests = {**environ, "GHOSTWRITER_USER_DIR": str(tmp_path / "tests")}
+    assert paths.old_user_dir("win32", True, tests, tmp_path) is None
+    (one_line_install / ".git").mkdir()  # someone's own checkout in that folder is left alone
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None

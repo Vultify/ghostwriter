@@ -7,23 +7,18 @@ downloads the new release's AppImage next to it, checks it against the checksum 
 starts Ghostwriter again.
 """
 
-import hashlib
-import json
 import logging
 import os
 import shutil
 import signal
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
-from ghostwriter import paths
+from ghostwriter import paths, releases
 
 FILE_NAME = "Ghostwriter-x86_64.AppImage"  # the release's file, and the name it's kept under
-RELEASE_URL = "https://api.github.com/repos/Vultify/ghostwriter/releases/latest"
 UPDATE_QUESTION = "Update now? Ghostwriter downloads the new version, then closes and starts again."
-_CHUNK = 1 << 20
 
 log = logging.getLogger("ghostwriter")
 
@@ -82,11 +77,11 @@ def update(appimage: Path | None = paths.APPIMAGE, timeout: float = 30) -> None:
     download fails or doesn't match GitHub's checksum, leaving this copy as it was."""
     if not appimage:
         raise RuntimeError("This copy isn't an AppImage")
-    url, digest = _latest_asset(timeout)
+    url, digest = releases.latest_asset(FILE_NAME, timeout)
     _notify("Downloading the new version of Ghostwriter. It starts again when it's done.")
     draft = appimage.with_name(f".{appimage.name}.new")
     try:
-        _download(url, digest, draft, timeout)
+        releases.download(url, digest, draft, timeout)
         draft.chmod(0o755)
         draft.replace(appimage)  # the running copy keeps reading the file it opened
     finally:
@@ -94,30 +89,6 @@ def update(appimage: Path | None = paths.APPIMAGE, timeout: float = 30) -> None:
     log.info("Updated %s; starting it again", appimage)
     _restart_after_quitting(appimage)
     os.kill(os.getpid(), signal.SIGINT)  # the same clean quit as Ctrl+C or the bar panel's Quit
-
-
-def _latest_asset(timeout: float) -> tuple[str, str]:
-    request = urllib.request.Request(RELEASE_URL, headers={"User-Agent": "Ghostwriter"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        release = json.load(response)
-    for asset in release.get("assets", []):
-        if asset.get("name") == FILE_NAME:
-            digest = str(asset.get("digest") or "")
-            if not digest.startswith("sha256:"):
-                raise RuntimeError("GitHub didn't say the new version's checksum, so it wasn't downloaded")
-            return asset["browser_download_url"], digest.removeprefix("sha256:")
-    raise RuntimeError(f"The latest release has no {FILE_NAME}")
-
-
-def _download(url: str, digest: str, target: Path, timeout: float) -> None:
-    checksum = hashlib.sha256()
-    request = urllib.request.Request(url, headers={"User-Agent": "Ghostwriter"})
-    with urllib.request.urlopen(request, timeout=timeout) as response, target.open("wb") as file:
-        while chunk := response.read(_CHUNK):
-            checksum.update(chunk)
-            file.write(chunk)
-    if checksum.hexdigest() != digest.lower():
-        raise RuntimeError("The download didn't match the release's checksum, so it wasn't used")
 
 
 def _restart_after_quitting(appimage: Path) -> None:

@@ -1,5 +1,6 @@
-"""Moving my files out of the program folder on Linux, where they used to live, into the folder they live in now
-(paths.USER_DIR). It runs once at startup, and never over a file that's already there, like one another copy of
+"""Moving my files from where an older copy kept them (paths.OLD_USER_DIR) into the folder they live in now
+(paths.USER_DIR): out of the program folder on Linux, and out of the one-line install's folder on Windows once the
+setup .exe replaces it. It runs at startup, and never over a file that's already there, like one another copy of
 Ghostwriter moved first."""
 
 import errno
@@ -18,7 +19,7 @@ def move_into_place(old: Path | None = OLD_USER_DIR, new: Path = USER_DIR) -> tu
     """Move my files from the program folder into the user folder. Returns the names moved, and the names left
     behind because the user folder already has its own."""
     if old is None or old == new:
-        return [], []  # nothing to move from: Windows keeps them in the program folder
+        return [], []  # nothing to move from, like a Windows git checkout, which keeps them in its own folder
     new.mkdir(parents=True, exist_ok=True)
     moved, left = [], []
     for name in MOVED:

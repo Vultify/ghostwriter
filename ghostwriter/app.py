@@ -39,7 +39,7 @@ TRAY_ONLY_FLAG = "--tray"  # start in the tray without opening the window
 # With this set, every dictation's audio is also saved in recordings\, for scripts\compare_engines.py.
 KEEP_RECORDINGS_VARIABLE = "GHOSTWRITER_KEEP_RECORDINGS"
 NO_ENGINE_MESSAGE = (
-    "Ghostwriter couldn't find its speech engine. Run the install command again to get it:\n\n"
+    "Ghostwriter couldn't find its speech engine. Install Ghostwriter again to get it:\n\n"
     + install.INSTALL_COMMAND
 )
 TOO_WEAK_MESSAGE = (

@@ -1,0 +1,84 @@
+"""Check for updates on a copy installed by Ghostwriter-Setup.exe, and the setup's script agreeing with the code."""
+
+import hashlib
+import io
+import json
+import re
+
+import pytest
+
+from ghostwriter import models, paths, releases
+from ghostwriter.windows import install
+
+SETUP_SCRIPT = paths.PROJECT / "packaging" / "windows" / "ghostwriter.iss"
+BUILD_SCRIPT = paths.PROJECT / "scripts" / "build_setup.ps1"
+
+
+class FakeResponse(io.BytesIO):
+    pass
+
+
+@pytest.fixture
+def setup_copy(tmp_path):
+    folder = tmp_path / "Programs" / "Ghostwriter"
+    folder.mkdir(parents=True)
+    (folder / paths.SETUP_MARKER).write_text("2.0.0", encoding="ascii")
+    return folder
+
+
+@pytest.fixture
+def github(monkeypatch):
+    """A pretend latest release whose setup .exe has this body and checksum, and a record of what gets started."""
+    started = []
+    monkeypatch.setattr(install.subprocess, "Popen", lambda args, **options: started.append(args))
+
+    def serve(body: bytes, digest: str | None):
+        asset = {"name": install.SETUP_FILE, "browser_download_url": "https://example.invalid/Ghostwriter-Setup.exe"}
+        if digest is not None:
+            asset["digest"] = digest
+        release = json.dumps({"tag_name": "v9.0.0", "assets": [asset]}).encode()
+        monkeypatch.setattr(releases.urllib.request, "urlopen",
+                            lambda request, timeout: FakeResponse(release if "api.github" in request.full_url else body))
+        return started
+
+    return serve
+
+
+def test_an_update_runs_the_matching_setup_silently(github, setup_copy, tmp_path):
+    body = b"the new setup"
+    started = github(body, "sha256:" + hashlib.sha256(body).hexdigest())
+    install.start_update(setup_copy, download_folder=tmp_path / "update")
+    setup = tmp_path / "update" / install.SETUP_FILE
+    assert setup.read_bytes() == body
+    assert started == [[str(setup), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]]
+
+
+def test_a_download_that_doesnt_match_is_never_run(github, setup_copy, tmp_path):
+    started = github(b"something else", "sha256:" + hashlib.sha256(b"the new setup").hexdigest())
+    with pytest.raises(RuntimeError, match="checksum"):
+        install.start_update(setup_copy, download_folder=tmp_path / "update")
+    assert started == [] and not (tmp_path / "update" / install.SETUP_FILE).exists()
+
+
+def test_a_release_without_a_checksum_is_never_downloaded(github, setup_copy, tmp_path):
+    started = github(b"the new setup", None)
+    with pytest.raises(RuntimeError, match="checksum"):
+        install.start_update(setup_copy, download_folder=tmp_path / "update")
+    assert started == []
+
+
+def test_only_a_setup_install_updates_from_here(github, tmp_path):
+    started = github(b"the new setup", None)
+    with pytest.raises(RuntimeError, match="Ghostwriter-Setup.exe"):
+        install.start_update(tmp_path, download_folder=tmp_path / "update")
+    assert started == []
+
+
+def test_the_setup_is_built_the_way_the_code_expects():
+    """The setup's name, the file that marks a setup install, and the speech model folders it can remove."""
+    script = SETUP_SCRIPT.read_text(encoding="utf-8")
+    assert re.search(r"^OutputBaseFilename=\{#AppName\}-Setup$", script, re.M)
+    assert '#define AppName "Ghostwriter"' in script and install.SETUP_FILE == "Ghostwriter-Setup.exe"
+    assert f"'{paths.SETUP_MARKER}'" in BUILD_SCRIPT.read_text(encoding="utf-8")
+    for repo in (models.WHISPER_CPP_REPO, models.VAD_REPO):
+        assert f"'models--{repo.replace('/', '--')}'" in script

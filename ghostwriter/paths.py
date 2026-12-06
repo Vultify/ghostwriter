@@ -1,6 +1,7 @@
 """Where Ghostwriter keeps its files. The program lives in the folder it was installed to. My own files (settings,
-dictionary, history, logs) live there too on Windows, and in ~/.local/share/ghostwriter on Linux, where a package
-installs the program into a folder only the system can write to."""
+dictionary, history, logs) live in %APPDATA%/Ghostwriter on Windows when the setup .exe installed it, and in
+~/.local/share/ghostwriter on Linux, since an installed program's folder gets replaced by every update. A Windows
+git checkout keeps them in its own folder."""
 
 import os
 import sys
@@ -13,17 +14,39 @@ PROJECT = Path(__file__).resolve().parent.parent
 _APPDIR = os.environ.get("APPDIR")
 APPIMAGE = (Path(os.environ["APPIMAGE"]) if os.environ.get("APPIMAGE") and _APPDIR
             and Path(_APPDIR).resolve() == PROJECT else None)
+SETUP_MARKER = ".setup-install"  # put in the program folder by the Windows setup .exe (scripts/build_setup.ps1)
+SETUP_INSTALL = sys.platform == "win32" and (PROJECT / SETUP_MARKER).is_file()
 _TESTS_DIR = os.environ.get("GHOSTWRITER_USER_DIR")  # for tests, which must never touch my real files
-if _TESTS_DIR:
-    USER_DIR = Path(_TESTS_DIR)
-elif sys.platform == "win32":
-    USER_DIR = PROJECT
-else:
-    _data_home = Path(os.environ.get("XDG_DATA_HOME", ""))
-    USER_DIR = (_data_home if _data_home.is_absolute() else Path.home() / ".local" / "share") / "ghostwriter"
-# Where a Linux copy kept my files before they moved to USER_DIR. There's no such folder on Windows, where they
-# never moved, or for the tests, whose throwaway folder would take my real files with it when it's deleted.
-OLD_USER_DIR = PROJECT if sys.platform != "win32" and not _TESTS_DIR and not APPIMAGE else None
+
+
+def user_dir(platform: str, setup_install: bool, environ: dict[str, str], home: Path) -> Path:
+    """Where my own files live, for a copy installed the given way."""
+    if environ.get("GHOSTWRITER_USER_DIR"):
+        return Path(environ["GHOSTWRITER_USER_DIR"])
+    if platform == "win32":
+        return Path(environ["APPDATA"]) / "Ghostwriter" if setup_install else PROJECT
+    data_home = Path(environ.get("XDG_DATA_HOME", ""))
+    return (data_home if data_home.is_absolute() else home / ".local" / "share") / "ghostwriter"
+
+
+def old_user_dir(platform: str, setup_install: bool, environ: dict[str, str], home: Path) -> Path | None:
+    """Where an older copy kept my files before they moved to user_dir: the program folder on Linux, and on Windows
+    the folder the one-line install (get.ps1) put Ghostwriter in, when the setup .exe replaced it. None for a Windows
+    git checkout, whose files never moved, and for the tests, whose throwaway folder would take my real files with
+    it when it's deleted."""
+    if environ.get("GHOSTWRITER_USER_DIR"):
+        return None
+    if platform == "win32":
+        one_line_install = home / "Ghostwriter"
+        if (setup_install and (one_line_install / "ghostwriter" / "__init__.py").is_file()
+                and not (one_line_install / ".git").exists()):
+            return one_line_install
+        return None
+    return None if APPIMAGE else PROJECT
+
+
+USER_DIR = user_dir(sys.platform, SETUP_INSTALL, dict(os.environ), Path.home())
+OLD_USER_DIR = old_user_dir(sys.platform, SETUP_INSTALL, dict(os.environ), Path.home())
 OWN_APP = "Ghostwriter"  # how History names the app window itself
 SETTINGS_PATH = USER_DIR / "settings.json"
 DICTIONARY_PATH = USER_DIR / "dictionary.txt"  # personal, so it isn't in git
@@ -42,9 +65,14 @@ WHISPER_CPP_DIR = PROJECT / ".whisper-cpp"  # the speech engine, for every graph
 WHISPER_SERVER = WHISPER_CPP_DIR / ("whisper-server.exe" if sys.platform == "win32" else "whisper-server")
 WEB_DATA_DIR = USER_DIR / ".webview"  # the app window's scratch space, cleared on every start
 # The Python this copy runs on: its .venv in a git checkout, and otherwise the one it was started with, like the
-# Arch package's own.
-_VENV_PYTHON = PROJECT / ".venv" / "bin" / "python"
-PYTHON = _VENV_PYTHON if _VENV_PYTHON.exists() else Path(sys.executable)
+# Arch package's or the Windows setup's own. On Windows it's pythonw, which runs without opening a terminal.
+if sys.platform == "win32":
+    _VENV_PYTHON = PROJECT / ".venv" / "Scripts" / "pythonw.exe"
+    _OWN_PYTHON = Path(sys.executable).with_name("pythonw.exe")
+else:
+    _VENV_PYTHON = PROJECT / ".venv" / "bin" / "python"
+    _OWN_PYTHON = Path(sys.executable)
+PYTHON = _VENV_PYTHON if _VENV_PYTHON.exists() else _OWN_PYTHON
 # How to start this copy later, from a launcher entry or a command, and the folder to start it in.
 LAUNCH_COMMAND = [str(APPIMAGE)] if APPIMAGE else [str(PYTHON), "-m", "ghostwriter"]
 LAUNCH_FOLDER = APPIMAGE.parent if APPIMAGE else PROJECT
