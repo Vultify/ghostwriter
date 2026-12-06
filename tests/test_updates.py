@@ -76,16 +76,6 @@ def test_a_newer_version_updates_only_when_you_say_yes(update_check):
     assert update_check("1.2.0", answer=True) == (downloading if sys.platform == "win32" else [], True)
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="the setup .exe is Windows only")
-def test_a_windows_copy_the_setup_didnt_install_points_to_the_setup(update_check, monkeypatch):
-    """Like a source ZIP set up with install.bat: it can't run the setup, so it says so before asking anything."""
-    monkeypatch.setattr(app, "SETUP_INSTALL", False)
-    messages, started = update_check("1.2.0")
-    assert messages == ["This copy wasn't installed by Ghostwriter-Setup.exe. To update it, download the setup from "
-                        "github.com/Vultify/ghostwriter/releases/latest."]
-    assert not started
-
-
 def test_saying_no_leaves_everything_alone(update_check):
     assert update_check("1.2.0", answer=False) == ([], False)
 

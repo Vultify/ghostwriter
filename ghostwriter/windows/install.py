@@ -4,6 +4,7 @@ Ghostwriter, swaps in the new version, and starts it again. A git checkout is se
 with git pull."""
 
 import contextlib
+import os
 import shutil
 import subprocess
 import tempfile
@@ -19,6 +20,7 @@ INSTALL_COMMAND = (f"https://github.com/Vultify/ghostwriter/releases/latest/down
 UPDATE_QUESTION = "Update now? Ghostwriter downloads the new version, then closes, updates, and starts again."
 # No screens or questions. The setup starts Ghostwriter again in the tray when it's run this way.
 SILENT_SETUP = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+BRIDGE_URL = "https://raw.githubusercontent.com/Vultify/ghostwriter/main/get.ps1"
 # The setup must outlive Ghostwriter, which it closes, so it gets no console and its own process group.
 _DETACHED = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
 
@@ -30,9 +32,13 @@ def latest_version(timeout: float) -> None:
 
 def start_update(folder: Path, timeout: float = 60, download_folder: Path | None = None) -> None:
     """Download the latest release's setup .exe, check it against GitHub's checksum, and run it silently. Raises when
-    this copy wasn't installed by the setup or the download fails, leaving everything as it was."""
+    the download fails, leaving everything as it was. A copy the setup didn't install (unzipped and set up with
+    install.bat) runs get.ps1 instead, the way 1.7.0 does, which closes it and has the setup copy take its files."""
     if not (folder / SETUP_MARKER).is_file():
-        raise RuntimeError("Only a copy installed by Ghostwriter-Setup.exe updates from here")
+        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+                          f"irm {BRIDGE_URL} | iex; Read-Host 'Press Enter to close this window'"],
+                         env={**os.environ, "GHOSTWRITER_HOME": str(folder)}, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        return
     url, digest = releases.latest_asset(SETUP_FILE, timeout)
     download_folder = download_folder or Path(tempfile.gettempdir()) / "Ghostwriter-update"
     download_folder.mkdir(parents=True, exist_ok=True)
