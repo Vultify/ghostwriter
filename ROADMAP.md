@@ -154,7 +154,7 @@ Planned 2026-11-18, tiers settled 2026-12-05; the full plan is in [plans/model-t
 Planned 2026-12-05; the full plan is in [plans/installers.md](plans/installers.md). Ghostwriter installs like a normal app from one prebuilt release: a setup .exe on Windows and an AppImage on Linux, with winget and the AUR as the command-line ways in later.
 - [ ] Windows setup .exe (Inno Setup, per user, no admin), my files in `%APPDATA%\Ghostwriter`, listed in Installed apps with Uninstall
 - [ ] Check for updates on Windows runs the newest setup .exe; `get.ps1` becomes a bridge for 1.7.0 copies
-- [ ] `install.bat` becomes a developer-only setup; the README drops the one-line command
+- [x] `install.bat` becomes a developer-only setup; the README drops the one-line command
 - [x] Omarchy AppImage (newer runtime, no fuse2): moves itself into `~/Applications`, installs with one pasted line, and Check for updates swaps in the new file. Built 2026-12-05 and checked on my main PC (launcher, bar panel Start, Right Alt dictation)
 - [ ] Try the AppImage on a fresh Omarchy install, and Check for updates from one real release to the next
 - [ ] Release 2.0.0: the Linux port, the tiers, and both installers, after my Windows check

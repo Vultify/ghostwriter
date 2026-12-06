@@ -1,4 +1,5 @@
-"""Make Ghostwriter's app icon and add it to the Start menu, set to start with no terminal window (install.bat runs this)."""
+"""Make Ghostwriter's app icon, and add a Start menu entry for this git checkout, set to start with no terminal
+window. It replaces the Start menu entry of a Ghostwriter installed by the setup, so only run it on a PC without one."""
 
 import sys
 from pathlib import Path

@@ -18,7 +18,6 @@ logs/
 settings.json
 startup.json
 lowered-sounds.json
-.installed
 *.wav
 !ghostwriter/assets/*.wav
 
