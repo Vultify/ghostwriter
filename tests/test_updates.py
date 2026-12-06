@@ -2,6 +2,7 @@
 
 import io
 import json
+import sys
 
 import pytest
 
@@ -69,7 +70,9 @@ def test_offline_or_unreachable(update_check):
 
 
 def test_a_newer_version_updates_only_when_you_say_yes(update_check):
-    assert update_check("1.2.0", answer=True) == ([], True)
+    # On Windows the setup downloads before anything shows, so a notice says so; the AppImage says it itself.
+    downloading = ["Downloading the new version of Ghostwriter. It starts again when it's done."]
+    assert update_check("1.2.0", answer=True) == (downloading if sys.platform == "win32" else [], True)
 
 
 def test_saying_no_leaves_everything_alone(update_check):
