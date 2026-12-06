@@ -149,6 +149,45 @@ def test_the_old_one_line_install_goes_once_my_files_have_moved(tmp_path):
     assert not folder.exists()
 
 
+def test_an_old_install_that_wont_all_go_is_still_recognized_for_next_time(tmp_path, monkeypatch):
+    """Something holding a file in .venv mustn't leave a gigabyte behind for good: the ghostwriter folder stays, so
+    the next start still knows the folder and tries again."""
+    folder = tmp_path / "Ghostwriter"
+    for name in (".venv", ".python", "ghostwriter"):
+        (folder / name).mkdir(parents=True)
+    (folder / "ghostwriter" / "__init__.py").write_text("program", encoding="utf-8")
+    remove = user_files._remove
+
+    def locked(path):
+        if path.name == ".venv":
+            raise PermissionError("in use")
+        remove(path)
+
+    monkeypatch.setattr(user_files, "_remove", locked)
+    assert user_files.remove_one_line_install(folder) == [".venv", "ghostwriter"]
+    assert sorted(path.name for path in folder.iterdir()) == [".venv", "ghostwriter"]
+    monkeypatch.setattr(user_files, "_remove", remove)
+    assert user_files.remove_one_line_install(folder) == []
+    assert not folder.exists()
+
+
+def test_a_setup_install_takes_my_files_from_the_folder_get_ps1_noted(tmp_path):
+    """A 1.7.0 copy unzipped somewhere else: get.ps1 writes its folder down, since the new copy can't guess it."""
+    environ = {"APPDATA": str(tmp_path / "Roaming")}
+    unzipped = tmp_path / "Apps" / "ghostwriter-main"
+    (unzipped / "ghostwriter").mkdir(parents=True)
+    (unzipped / "ghostwriter" / "__init__.py").write_text('__version__ = "1.7.0"\n', encoding="utf-8")
+    note = tmp_path / "Roaming" / "Ghostwriter" / paths.OLD_INSTALL_NOTE
+    note.parent.mkdir(parents=True)
+    note.write_text("﻿" + str(unzipped) + "\r\n", encoding="utf-8")  # however PowerShell writes it
+    assert paths.old_user_dir("win32", True, environ, tmp_path) == unzipped
+    assert paths.old_user_dir("win32", False, environ, tmp_path) is None
+    (unzipped / ".git").mkdir()  # never someone's own checkout
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+    note.write_text("ghostwriter-main", encoding="utf-8")  # never a folder relative to wherever it starts
+    assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+
+
 def test_removing_the_old_install_leaves_anything_it_didnt_put_there(tmp_path):
     folder = tmp_path / "Ghostwriter"
     (folder / "ghostwriter").mkdir(parents=True)

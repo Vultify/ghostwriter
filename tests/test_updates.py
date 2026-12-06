@@ -40,6 +40,7 @@ def update_check(monkeypatch):
     """Run the tray's update check against a pretend GitHub and a pretend yes or no answer."""
     started = []
     monkeypatch.setattr(updates, "is_git_checkout", lambda: False)
+    monkeypatch.setattr(app, "SETUP_INSTALL", True)
     monkeypatch.setattr(updates, "start_update", lambda: started.append(True))
     monkeypatch.setattr(app, "__version__", "1.1.0")
     monkeypatch.setattr(updates, "__version__", "1.1.0")
@@ -73,6 +74,16 @@ def test_a_newer_version_updates_only_when_you_say_yes(update_check):
     # On Windows the setup downloads before anything shows, so a notice says so; the AppImage says it itself.
     downloading = ["Downloading the new version of Ghostwriter. It starts again when it's done."]
     assert update_check("1.2.0", answer=True) == (downloading if sys.platform == "win32" else [], True)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the setup .exe is Windows only")
+def test_a_windows_copy_the_setup_didnt_install_points_to_the_setup(update_check, monkeypatch):
+    """Like a source ZIP set up with install.bat: it can't run the setup, so it says so before asking anything."""
+    monkeypatch.setattr(app, "SETUP_INSTALL", False)
+    messages, started = update_check("1.2.0")
+    assert messages == ["This copy wasn't installed by Ghostwriter-Setup.exe. To update it, download the setup from "
+                        "github.com/Vultify/ghostwriter/releases/latest."]
+    assert not started
 
 
 def test_saying_no_leaves_everything_alone(update_check):
