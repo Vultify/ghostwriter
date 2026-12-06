@@ -134,3 +134,22 @@ def test_a_setup_install_takes_my_files_from_the_one_line_install_it_replaces(tm
     assert paths.old_user_dir("win32", True, tests, tmp_path) is None
     (one_line_install / ".git").mkdir()  # someone's own checkout in that folder is left alone
     assert paths.old_user_dir("win32", True, environ, tmp_path) is None
+
+
+def test_the_old_one_line_install_goes_once_my_files_have_moved(tmp_path):
+    folder = tmp_path / "Ghostwriter"
+    for name in (".venv/Scripts", ".python", "ghostwriter", "scripts"):
+        (folder / name).mkdir(parents=True)
+    for name in (".installed", "install.bat", "get.ps1", "README.md", "ghostwriter/__init__.py", ".venv/Scripts/x"):
+        (folder / name).write_text("program", encoding="utf-8")
+    assert user_files.remove_one_line_install(folder) == []
+    assert not folder.exists()
+
+
+def test_removing_the_old_install_leaves_anything_it_didnt_put_there(tmp_path):
+    folder = tmp_path / "Ghostwriter"
+    (folder / "ghostwriter").mkdir(parents=True)
+    (folder / "install.bat").write_text("program", encoding="utf-8")
+    (folder / "my notes.txt").write_text("mine", encoding="utf-8")
+    user_files.remove_one_line_install(folder)
+    assert [path.name for path in folder.iterdir()] == ["my notes.txt"]

@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 from logging.handlers import RotatingFileHandler
 
 import numpy as np
@@ -20,7 +21,7 @@ from ghostwriter.dictionary import DICTIONARY_PATH, DictionaryFile
 from ghostwriter.history import History
 from ghostwriter.indicator import Indicator
 from ghostwriter.other_sounds import OtherSounds
-from ghostwriter.paths import APPIMAGE, LOG_PATH, RECORDINGS_DIR, SPEED_TEST_CLIP, USER_DIR
+from ghostwriter.paths import APPIMAGE, LOG_PATH, RECORDINGS_DIR, SETUP_INSTALL, SPEED_TEST_CLIP, USER_DIR
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import Settings
 from ghostwriter.speech import SpeechEngine
@@ -323,6 +324,10 @@ def main() -> None:
     moved, left, error = _move_user_files() if claimed else ([], [], None)
     _set_up_logging()
     _log_move(moved, left, error)
+    if claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not left and not error:
+        # Its own thread, since a gigabyte of small files takes a while to delete.
+        threading.Thread(target=_remove_one_line_install, args=(user_files.OLD_USER_DIR,), name="Old install",
+                         daemon=True).start()
     if not claimed:
         window = open_window()  # starting it again, like from the Start menu, just opens the window
         if APPIMAGE and window:
@@ -570,6 +575,13 @@ def _log_move(moved: list[str], left: list[str], error: OSError | None) -> None:
         log.warning("Left %s in %s, since %s already has its own", ", ".join(left), user_files.OLD_USER_DIR, USER_DIR)
     if error:
         log.error("Couldn't move my files into %s: %s", USER_DIR, error)
+
+
+def _remove_one_line_install(folder: Path) -> None:
+    if stuck := user_files.remove_one_line_install(folder):
+        log.warning("Couldn't remove %s from the old install in %s yet", ", ".join(stuck), folder)
+    else:
+        log.info("Removed the old install's program files from %s", folder)
 
 
 def claim_single_instance(name: str = INSTANCE_NAME) -> bool:

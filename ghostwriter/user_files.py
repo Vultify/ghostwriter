@@ -13,6 +13,14 @@ from ghostwriter.paths import OLD_USER_DIR, USER_DIR
 MOVED = ("settings.json", "dictionary.txt", "dictionary-dates.json", "history.db", "history.db-journal",
          "startup.json", "lowered-sounds.json", "app-icons", "recordings", "logs")
 _PARTIAL = ".moving"  # a copy to another drive that hasn't finished yet
+# Everything the old one-line install (get.ps1 and install.bat) put in its folder, in any version. Anything else in
+# there, like a file someone saved there themselves, is left alone. The ghostwriter folder goes last, since it's how
+# the folder is recognized (paths.old_user_dir), so a removal cut short is finished on the next start.
+ONE_LINE_INSTALL = (".venv", ".python", ".tools", ".whisper-cpp", ".webview", ".github", ".gitattributes", ".gitignore",
+                    ".installed", "CHANGELOG.md", "LICENSE", "README.md", "ROADMAP.md", "dictionary.example.txt",
+                    "get.ps1", "install.bat", "plans", "requirements.txt", "requirements-dev.txt",
+                    "requirements-nvidia.txt", "requirements-windows.lock", "requirements-windows-nvidia.lock",
+                    "scripts", "tests", "ghostwriter")
 
 
 def move_into_place(old: Path | None = OLD_USER_DIR, new: Path = USER_DIR) -> tuple[list[str], list[str]]:
@@ -57,3 +65,23 @@ def _remove(path: Path) -> None:
         shutil.rmtree(path)
     else:
         path.unlink(missing_ok=True)
+
+
+def remove_one_line_install(folder: Path) -> list[str]:
+    """Remove the program files the old one-line install left in its folder, once the setup .exe has replaced it and
+    my files have moved out, and the folder itself if that empties it. Returns the names it couldn't remove; they're
+    tried again on the next start."""
+    stuck = []
+    for name in ONE_LINE_INSTALL:
+        path = folder / name
+        if not (path.exists() or path.is_symlink()):
+            continue
+        try:
+            _remove(path)
+        except OSError:
+            stuck.append(name)
+    try:
+        folder.rmdir()  # only when nothing else is left in it
+    except OSError:
+        pass
+    return stuck
