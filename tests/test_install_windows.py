@@ -47,8 +47,11 @@ def github(monkeypatch):
 def test_an_update_runs_the_matching_setup_silently(github, setup_copy, tmp_path):
     body = b"the new setup"
     started = github(body, "sha256:" + hashlib.sha256(body).hexdigest())
+    earlier = tmp_path / "update" / "earlier"
+    earlier.mkdir(parents=True)
+    (earlier / install.SETUP_FILE).write_bytes(b"the last update's setup")
     install.start_update(setup_copy, download_folder=tmp_path / "update")
-    setup = tmp_path / "update" / install.SETUP_FILE
+    [setup] = (tmp_path / "update").glob(f"*/{install.SETUP_FILE}")  # the earlier one is cleared away
     assert setup.read_bytes() == body
     assert started == [[str(setup), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]]
 
@@ -57,7 +60,7 @@ def test_a_download_that_doesnt_match_is_never_run(github, setup_copy, tmp_path)
     started = github(b"something else", "sha256:" + hashlib.sha256(b"the new setup").hexdigest())
     with pytest.raises(RuntimeError, match="checksum"):
         install.start_update(setup_copy, download_folder=tmp_path / "update")
-    assert started == [] and not (tmp_path / "update" / install.SETUP_FILE).exists()
+    assert started == [] and not list((tmp_path / "update").glob(f"*/{install.SETUP_FILE}"))
 
 
 def test_a_release_without_a_checksum_is_never_downloaded(github, setup_copy, tmp_path):

@@ -3,6 +3,8 @@ Check for updates downloads the newest release's setup .exe and runs it without 
 Ghostwriter, swaps in the new version, and starts it again. A git checkout is set up with install.bat and updates
 with git pull."""
 
+import contextlib
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -34,11 +36,15 @@ def start_update(folder: Path, timeout: float = 60, download_folder: Path | None
     url, digest = releases.latest_asset(SETUP_FILE, timeout)
     download_folder = download_folder or Path(tempfile.gettempdir()) / "Ghostwriter-update"
     download_folder.mkdir(parents=True, exist_ok=True)
-    setup = download_folder / SETUP_FILE
+    for earlier in download_folder.iterdir():  # earlier updates' setups; one still running is locked and stays
+        shutil.rmtree(earlier, ignore_errors=True)
+    # A folder of its own, so a second update started meanwhile never writes over a setup that's running.
+    setup = Path(tempfile.mkdtemp(dir=download_folder)) / SETUP_FILE
     try:
         releases.download(url, digest, setup, timeout)
     except BaseException:
-        setup.unlink(missing_ok=True)  # never run a download that was cut short or didn't match
+        with contextlib.suppress(OSError):  # the download's own error is the one to report
+            setup.unlink(missing_ok=True)  # never run a download that was cut short or didn't match
         raise
     subprocess.Popen([str(setup), *SILENT_SETUP], creationflags=_DETACHED, close_fds=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

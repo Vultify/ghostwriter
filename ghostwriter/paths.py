@@ -39,7 +39,7 @@ def old_user_dir(platform: str, setup_install: bool, environ: dict[str, str], ho
     if platform == "win32":
         one_line_install = home / "Ghostwriter"
         if (setup_install and (one_line_install / "ghostwriter" / "__init__.py").is_file()
-                and not (one_line_install / ".git").exists()):
+                and not (one_line_install / ".git").exists() and not (one_line_install / SETUP_MARKER).exists()):
             return one_line_install
         return None
     return None if APPIMAGE else PROJECT
