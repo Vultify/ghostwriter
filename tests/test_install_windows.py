@@ -75,6 +75,7 @@ def test_a_copy_the_setup_didnt_install_updates_through_the_bridge(monkeypatch, 
     copy takes its files, the same way a 1.7.0 copy moves over."""
     started = []
     monkeypatch.setattr(install.subprocess, "Popen", lambda args, **options: started.append((args, options["env"])))
+    monkeypatch.setattr(install.releases, "latest_asset", lambda *args: pytest.fail("the bridge downloads the setup"))
     install.start_update(tmp_path, download_folder=tmp_path / "update")
     [(args, env)] = started
     assert args[0] == "powershell" and f"irm {install.BRIDGE_URL} | iex" in args[-1]
