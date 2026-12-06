@@ -32,7 +32,7 @@ Icon={icon}
 Terminal=false
 StartupNotify=false
 Categories=Utility;Accessibility;
-Keywords=dictation;speech;voice;talk;transcribe;whisper;
+Keywords=speech;voice;talk;transcribe;whisper;
 """
 
 
@@ -62,7 +62,7 @@ def starts_at_login(folder: Path | None = None) -> bool:
         entry.load_from_file(str((folder or autostart_folder()) / ENTRY_NAME), GLib.KeyFileFlags.NONE)
     except GLib.Error:  # not there, or not readable as an entry
         return False
-    return (_value(entry, "Path") == str(PROJECT)  # another copy's entry isn't this one's setting
+    return (_value(entry, "Path") == str(_launch()[1])  # another copy's entry isn't this one's setting
             and _value(entry, "Hidden") != "true"
             and _value(entry, "X-GNOME-Autostart-enabled") != "false")  # GNOME's and KDE's own off switches
 
@@ -85,9 +85,17 @@ def _write_entry(path: Path, arguments: list[str]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     # Written beside it and swapped in, so a crash mid-write never leaves a broken entry behind.
     draft = path.with_name(path.name + ".new")
-    draft.write_text(entry_text([str(PYTHON), "-m", "ghostwriter", *arguments], PROJECT), encoding="utf-8")
+    command, folder = _launch()
+    draft.write_text(entry_text([*command, *arguments], folder), encoding="utf-8")
     draft.replace(path)
     return path
+
+
+def _launch() -> tuple[list[str], Path]:
+    """How this copy starts later and the folder it starts in: the AppImage file itself, or this copy's Python."""
+    if paths.APPIMAGE:
+        return [str(paths.APPIMAGE)], paths.APPIMAGE.parent
+    return [str(PYTHON), "-m", "ghostwriter"], PROJECT
 
 
 def save_icons(folder: Path) -> None:

@@ -7,6 +7,12 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent.parent
+# Set by the AppImage's runtime: the AppImage file itself, and the folder it's mounted at while it runs. That folder
+# is read-only and gone once Ghostwriter quits, so anything saved for later (the launcher entry, Omarchy's commands,
+# the bar panel's Start) names the AppImage file instead.
+_APPDIR = os.environ.get("APPDIR")
+APPIMAGE = (Path(os.environ["APPIMAGE"]) if os.environ.get("APPIMAGE") and _APPDIR
+            and Path(_APPDIR).resolve() == PROJECT else None)
 _TESTS_DIR = os.environ.get("GHOSTWRITER_USER_DIR")  # for tests, which must never touch my real files
 if _TESTS_DIR:
     USER_DIR = Path(_TESTS_DIR)
@@ -17,7 +23,7 @@ else:
     USER_DIR = (_data_home if _data_home.is_absolute() else Path.home() / ".local" / "share") / "ghostwriter"
 # Where a Linux copy kept my files before they moved to USER_DIR. There's no such folder on Windows, where they
 # never moved, or for the tests, whose throwaway folder would take my real files with it when it's deleted.
-OLD_USER_DIR = PROJECT if sys.platform != "win32" and not _TESTS_DIR else None
+OLD_USER_DIR = PROJECT if sys.platform != "win32" and not _TESTS_DIR and not APPIMAGE else None
 OWN_APP = "Ghostwriter"  # how History names the app window itself
 SETTINGS_PATH = USER_DIR / "settings.json"
 DICTIONARY_PATH = USER_DIR / "dictionary.txt"  # personal, so it isn't in git
@@ -39,6 +45,9 @@ WEB_DATA_DIR = USER_DIR / ".webview"  # the app window's scratch space, cleared 
 # Arch package's own.
 _VENV_PYTHON = PROJECT / ".venv" / "bin" / "python"
 PYTHON = _VENV_PYTHON if _VENV_PYTHON.exists() else Path(sys.executable)
+# How to start this copy later, from a launcher entry or a command, and the folder to start it in.
+LAUNCH_COMMAND = [str(APPIMAGE)] if APPIMAGE else [str(PYTHON), "-m", "ghostwriter"]
+LAUNCH_FOLDER = APPIMAGE.parent if APPIMAGE else PROJECT
 UI_DIR = Path(__file__).resolve().parent / "ui"
 ICON_PATH = Path(__file__).resolve().parent / "assets" / "ghostwriter.ico"
 SPEED_TEST_CLIP = Path(__file__).resolve().parent / "assets" / "speed-test.wav"  # timed to pick a tier

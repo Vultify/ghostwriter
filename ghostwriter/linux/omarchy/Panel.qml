@@ -74,10 +74,19 @@ Panel {
     return strings.t("lowerSoundsDescription").arg(Commons.I18n.formatNumber(level < 100 ? level : loweredSounds))
   }
 
-  // Run Ghostwriter from its own folder: a second copy just opens the app window of the one already running.
+  // Run Ghostwriter from its own folder: a second copy just opens the app window of the one already running. Older
+  // copies only said their folder and Python; newer ones say the command, which for an AppImage is the file itself.
   function launch(trayOnly) {
     if (project.charAt(0) !== "/") return
-    var argv = ["env", "-C", project, String(status.python || project + "/.venv/bin/python"), "-m", "ghostwriter"]
+    // Read item by item: a list kept in a QML property isn't always a JavaScript array.
+    var command = status.command
+    var argv
+    if (command && command.length > 0) {
+      argv = ["env", "-C", String(status.folder || project)]
+      for (var i = 0; i < command.length; i++) argv.push(String(command[i]))
+    } else {
+      argv = ["env", "-C", project, String(status.python || project + "/.venv/bin/python"), "-m", "ghostwriter"]
+    }
     Util.execArgv(trayOnly ? argv.concat(["--tray"]) : argv)
     close()
   }

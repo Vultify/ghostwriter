@@ -316,9 +316,10 @@ def _fitted_size(screens: list) -> tuple[int, int]:
             max(MIN_HEIGHT, min(HEIGHT, int(screen.height * 0.85))))
 
 
-def open_window() -> None:
-    """Start the app window, or bring it to the front if it's already open. Called from the tray app."""
-    app_window.open_window()
+def open_window():
+    """Start the app window, or bring it to the front if it's already open. Called from the tray app. Returns the
+    window's process where the system says it."""
+    return app_window.open_window()
 
 
 def close_window() -> None:

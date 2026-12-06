@@ -65,8 +65,9 @@ def window_environment(environ: dict[str, str], driver: Path = _NVIDIA_DRIVER) -
     return environment
 
 
-def open_window() -> None:
-    """Start the app window as its own program. A second start brings the open one to the front instead."""
+def open_window() -> subprocess.Popen:
+    """Start the app window as its own program, and return it. A second start brings the open one to the front
+    instead, and ends."""
     # With a window already open, the new start only brings it to the front, and replacing the rule could change
     # the open window's size.
     if hyprland.running() and not _window_processes():
@@ -81,10 +82,9 @@ def open_window() -> None:
         errors = WINDOW_LOG_PATH.open("wb" if too_big else "ab")
     except OSError as error:
         log.warning("The window's crash messages won't be logged: %s", error)
-        subprocess.Popen(command, stderr=subprocess.DEVNULL, **options)
-        return
+        return subprocess.Popen(command, stderr=subprocess.DEVNULL, **options)
     with errors:
-        subprocess.Popen(command, stderr=errors, **options)
+        return subprocess.Popen(command, stderr=errors, **options)
 
 
 def close_window(title: str) -> None:

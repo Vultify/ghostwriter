@@ -9,7 +9,7 @@ Ghostwriter installs like a normal app on both systems, from one prebuilt releas
 | | Windows | Linux (Omarchy) |
 |---|---|---|
 | Download from my site or GitHub | `Ghostwriter-Setup.exe` | `Ghostwriter-x86_64.AppImage` |
-| Install by command | winget (later, optional) | `yay -S ghostwriter-dictation-bin` (once AUR registration reopens) |
+| Install by command | winget (later, optional) | One pasted line now; `yay -S ghostwriter-dictation-bin` once AUR registration reopens |
 
 The one-line PowerShell command and `install.bat` stop being how people install: they look like a developer setup, and they leave a developer-style folder behind.
 
@@ -35,13 +35,28 @@ The one-line PowerShell command and `install.bat` stop being how people install:
 - `install.bat` turns into a developer setup script for the workshop folder only; the README stops mentioning it for normal installs.
 - Copies started from Claude on Windows write into a sandbox, so the real install checks are mine to run.
 
+## Linux means Omarchy
+
+Decided 2026-12-05: Ghostwriter on Linux is for Omarchy only, with no plans for other distros or desktops. I can't test them, and Ghostwriter leans on Omarchy's parts (Hyprland for pasting, its bar, its dictation keys). The built AppImage also needs Arch's current system libraries (glibc 2.43), so it wouldn't start on Ubuntu or Fedora anyway.
+
+Three ways in, in order:
+
+1. **Now: the AppImage.** One pasted line downloads it into `~/Applications`, makes it runnable, and starts it. No password, and Check for updates in the app keeps it current.
+2. **Later: the AUR.** `yay -S ghostwriter-dictation-bin` once AUR registration reopens, installing the same prebuilt release. Omarchy's Update then keeps it current with the rest of the system.
+3. **Stretch goal: Omarchy's own dictation menu.** Ask Omarchy's maintainers to list Ghostwriter next to Superwhisper and Voxtype (`omarchy-install-dictation-ghostwriter` and a package in Omarchy's repo), so it installs with one click.
+
+Double-clicking a downloaded AppImage doesn't work on Omarchy: browsers save it without permission to run, and Omarchy's file manager (Folio) doesn't open AppImages. That's why the install is a pasted line.
+
 ## Linux: AppImage
 
-- Uses the newer AppImage runtime, which doesn't need `fuse2` (Omarchy ships only `fuse3`).
-- Inside: Python 3.11, the exact packages, Ghostwriter, and whisper.cpp built with Vulkan.
-- Packing WebKitGTK (the app window) and gtk4-layer-shell (the pill) is the hard part: WebKitGTK is large and tied to the graphics driver, where NVIDIA already crashed once. Plan: try packing them; if that's fragile, leave them to the system and have Ghostwriter show the one `pacman` line it needs when one is missing.
-- First start adds the launcher entry, bar panel, and Omarchy dictation commands itself (in `~/.local/share` and `~/.local/bin`), as the git checkout already does.
-- Check for updates downloads the new AppImage and swaps it in over the old one.
+Built 2026-12-05 (`scripts/build_appimage.sh`, about 89 MB).
+
+- Uses the newer AppImage runtime, which needs only `fusermount3` (Omarchy has `fuse3`, not `fuse2`).
+- Inside: Python 3.11, the exact packages, Ghostwriter, and whisper.cpp built with Vulkan. GTK, WebKitGTK, gtk4-layer-shell, PortAudio, PipeWire, and Vulkan come from Omarchy, which has them all on a fresh install (Aether, the share picker, and ffmpeg pull them in).
+- The first start from anywhere else moves it into `~/Applications` and starts again from there. Every start points the launcher entry, Start at login, `ghostwriter-dictation` and Omarchy's dictation commands (in `~/.local/bin`), and the bar panel's Start at that file, since the folder it runs from is temporary.
+- A second start while one is running opens the window and waits for it to close, since the window runs from that second copy's temporary folder.
+- Check for updates downloads the new AppImage beside it, checks it against the checksum GitHub publishes for release files, swaps it in, and starts it again.
+- Omarchy's bar keeps the panel code it loaded at login, so an update that changes the panel restarts the bar once.
 - Test on a fresh Omarchy install, not only my set-up PCs.
 
 ## AUR, later

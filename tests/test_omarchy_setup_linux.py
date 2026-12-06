@@ -29,7 +29,7 @@ def omarchy(tmp_path, monkeypatch):
     """Omarchy's commands and folders, all the test's own. Returns the panel's source and a reader of the calls."""
     commands = tmp_path / "bin"
     commands.mkdir()
-    for name in ("omarchy", "omarchy-shell"):
+    for name in ("omarchy", "omarchy-shell", "omarchy-restart-shell"):
         (commands / name).write_text(STAND_IN.format(calls=tmp_path / "calls"))
         (commands / name).chmod(0o755)
     monkeypatch.setenv("PATH", f"{commands}:{os.environ['PATH']}")
@@ -42,7 +42,7 @@ def omarchy(tmp_path, monkeypatch):
 
     def calls() -> list[str]:
         path = tmp_path / "calls"
-        lines = path.read_text().splitlines() if path.exists() else []
+        lines = [line.strip() for line in path.read_text().splitlines()] if path.exists() else []
         path.unlink(missing_ok=True)
         return lines
 
@@ -75,7 +75,7 @@ def test_later_starts_leave_the_bar_alone(omarchy, tmp_path):
     assert calls() == []
 
 
-def test_an_update_refreshes_the_copy_and_reloads_it(omarchy, tmp_path):
+def test_an_update_refreshes_the_copy_and_restarts_the_bar(omarchy, tmp_path):
     source, calls = omarchy
     panel = _set_up(tmp_path, source)
     calls()
@@ -83,7 +83,8 @@ def test_an_update_refreshes_the_copy_and_reloads_it(omarchy, tmp_path):
     (source / "i18n" / "en.json").write_text('{"open": "Open"}')
     _set_up(tmp_path, source)
     assert (panel / "Panel.qml").read_text() == "// new" and (panel / "i18n" / "en.json").read_text() != "{}"
-    assert calls() == ["omarchy-shell -q shell rescanPlugins"]  # loaded again, but not put back in the bar
+    # The bar restarted, since it otherwise keeps running the old panel, but not put back in the bar.
+    assert calls() == ["omarchy-restart-shell"]
     assert not any(name.name.startswith(".") for name in panel.parent.iterdir())  # no drafts left behind
 
 

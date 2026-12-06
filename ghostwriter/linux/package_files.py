@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ghostwriter.linux import omarchy_dictation, shortcuts
 
-COMMAND = "ghostwriter-dictation"  # not `ghostwriter`, which Arch's Markdown editor of that name already installs
+COMMAND = omarchy_dictation.INSTALLED_LAUNCHER
 
 
 def write(root: Path, project: Path, python: Path) -> list[Path]:
@@ -18,7 +18,7 @@ def write(root: Path, project: Path, python: Path) -> list[Path]:
     written = []
     commands = root / "usr" / "bin"
     commands.mkdir(parents=True, exist_ok=True)
-    for name, text in omarchy_dictation.command_files(COMMAND, project, python).items():
+    for name, text in omarchy_dictation.command_files(COMMAND, [str(python), "-m", "ghostwriter"], project).items():
         path = commands / name
         path.write_text(text, encoding="utf-8")
         path.chmod(0o755)

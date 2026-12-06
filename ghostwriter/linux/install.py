@@ -1,6 +1,7 @@
-"""Installing and updating on Linux. Ghostwriter installs there as the Arch package ghostwriter-dictation, which
-Omarchy's Update keeps up to date along with the rest of the system. A git checkout updates with git pull and builds
-its speech engine with scripts/build_whisper_cpp.sh."""
+"""Installing and updating on Linux. Ghostwriter installs there as an AppImage, which updates itself from GitHub's
+releases (appimage.py), or as the Arch package ghostwriter-dictation, which Omarchy's Update keeps up to date along
+with the rest of the system. A git checkout updates with git pull and builds its speech engine with
+scripts/build_whisper_cpp.sh."""
 
 import json
 import shlex
@@ -10,8 +11,8 @@ import urllib.request
 from pathlib import Path
 
 from ghostwriter import __version__
-from ghostwriter.linux import tray_icon
-from ghostwriter.paths import PROJECT
+from ghostwriter.linux import appimage, tray_icon
+from ghostwriter.paths import APPIMAGE, PROJECT
 
 PACKAGE = "ghostwriter-dictation"  # also package_files.COMMAND and the PKGBUILD's pkgname
 PACKAGE_MARKER = ".arch-package"  # put in the package's folder by its PKGBUILD
@@ -28,14 +29,18 @@ def packaged(folder: Path = PROJECT) -> bool:
     return (folder / PACKAGE_MARKER).is_file()
 
 
-INSTALL_COMMAND = f"yay -S {PACKAGE}" if packaged() else "bash scripts/build_whisper_cpp.sh"
-UPDATE_QUESTION = ("Update now? Omarchy's Update opens and updates Ghostwriter along with the rest of your system, "
-                   "then starts Ghostwriter again.")
+if APPIMAGE:
+    INSTALL_COMMAND = f"https://github.com/Vultify/ghostwriter/releases/latest/download/{appimage.FILE_NAME}"
+    UPDATE_QUESTION = appimage.UPDATE_QUESTION
+else:
+    INSTALL_COMMAND = f"yay -S {PACKAGE}" if packaged() else "bash scripts/build_whisper_cpp.sh"
+    UPDATE_QUESTION = ("Update now? Omarchy's Update opens and updates Ghostwriter along with the rest of your "
+                       "system, then starts Ghostwriter again.")
 
 
 def latest_version(timeout: float) -> str | None:
     """For the package, the version the AUR has, since that's what Omarchy's Update installs, and this version while
-    the AUR has none. None for other copies, which go by GitHub's releases."""
+    the AUR has none. None for other copies, like the AppImage, which go by GitHub's releases."""
     if not packaged():
         return None
     request = urllib.request.Request(AUR_INFO_URL, headers={"User-Agent": "Ghostwriter"})
@@ -45,8 +50,12 @@ def latest_version(timeout: float) -> str | None:
 
 
 def start_update(folder: Path) -> None:
-    """Open Omarchy's Update in its floating terminal. It closes Ghostwriter first, so pacman never swaps its files
-    while it runs, and starts it again after, however the update ends."""
+    """The AppImage downloads the new one itself. The package opens Omarchy's Update in its floating terminal, which
+    closes Ghostwriter first, so pacman never swaps its files while it runs, and starts it again after, however the
+    update ends."""
+    if APPIMAGE:
+        appimage.update()
+        return
     if not packaged(folder):
         raise RuntimeError("Only the ghostwriter-dictation package updates from here; a git checkout uses git pull")
     subprocess.Popen([_TERMINAL, update_command(_tray_pid())], start_new_session=True,

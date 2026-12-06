@@ -6,8 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Ghostwriter for Omarchy comes as one file, `Ghostwriter-x86_64.AppImage`, from the latest release. The first start moves it into `~/Applications` and adds it to the app launcher, the bar, and Omarchy's dictation menu, all pointing at that file. Check for updates downloads the new AppImage, checks it against the release's checksum, and starts it again.
+
 ### Changed
 - Three speech model tiers replace the engine choice: Phantom (Whisper large-v3-turbo, 1.6 GB) for high-end PCs, Spirit (the compressed large-v3-turbo, 0.6 GB) for laptops and mid-range PCs, and Wisp (Whisper base.en, 0.15 GB) for older or low-power PCs. Ghostwriter picks one on its own: NVIDIA cards start on Phantom, everything else starts on Wisp, times it on a short clip, and moves up in the background while the next tier would still feel quick. A tier that fails or runs too slow drops to the one below and isn't tried again on that graphics card. Settings shows the three with Recommended on Ghostwriter's pick, and the welcome says which one it picked.
+- After an update changes Ghostwriter's panel in Omarchy's bar, the bar restarts once to load it, since it otherwise keeps running the old panel until you log in again.
 - Every PC dictates with whisper.cpp, NVIDIA cards included. It matched faster-whisper's accuracy and speed on an RTX 4090.
 - Graphics built into the processor get Wisp, which heard a 6 second clip in about 0.6 s on an Intel UHD 770 (under Linux), where the compressed large model took about 6 s.
 

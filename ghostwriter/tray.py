@@ -9,7 +9,7 @@ from pathlib import Path
 import pystray
 from PIL import Image, ImageDraw
 
-from ghostwriter.paths import PROJECT
+from ghostwriter.paths import LAUNCH_COMMAND, LAUNCH_FOLDER, PROJECT
 from ghostwriter.settings import HOTKEYS, LOWERED_SOUNDS, Settings
 from ghostwriter.state import State
 from ghostwriter.system import desktop, hotkey, tray_icon
@@ -123,7 +123,10 @@ class Tray:
             "pid": os.getpid(),
             "state": state,
             "project": str(PROJECT),
-            "python": sys.executable,  # what the panel starts Ghostwriter with
+            "python": sys.executable,
+            # What the panel starts Ghostwriter with, and where: an AppImage's own folder is gone once it quits.
+            "command": LAUNCH_COMMAND,
+            "folder": str(LAUNCH_FOLDER),
             "settings": str(self.settings.path),
             "hotkeys": list(HOTKEYS),
             "microphones": list(self._microphones),

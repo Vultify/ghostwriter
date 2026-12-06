@@ -155,9 +155,11 @@ Planned 2026-12-05; the full plan is in [plans/installers.md](plans/installers.m
 - [ ] Windows setup .exe (Inno Setup, per user, no admin), my files in `%APPDATA%\Ghostwriter`, listed in Installed apps with Uninstall
 - [ ] Check for updates on Windows runs the newest setup .exe; `get.ps1` becomes a bridge for 1.7.0 copies
 - [ ] `install.bat` becomes a developer-only setup; the README drops the one-line command
-- [ ] Linux AppImage (newer runtime, no fuse2), tested on a fresh Omarchy install; Check for updates swaps in the new file
+- [x] Omarchy AppImage (newer runtime, no fuse2): moves itself into `~/Applications`, installs with one pasted line, and Check for updates swaps in the new file. Built 2026-12-05 and checked on my main PC (launcher, bar panel Start, Right Alt dictation)
+- [ ] Try the AppImage on a fresh Omarchy install, and Check for updates from one real release to the next
 - [ ] Release 2.0.0: the Linux port, the tiers, and both installers, after my Windows check
 - [ ] Later: `ghostwriter-dictation-bin` on the AUR once registration reopens, and winget if I want it
+- [ ] Stretch goal: Ghostwriter in Omarchy's own dictation menu, next to Superwhisper and Voxtype
 - **Checkpoint:** a fresh install from each download works, and Check for updates moves each to a newer build
 
 ## Version 1.7.0 released 2026-11-22
@@ -204,8 +206,7 @@ Decided 2026-11-28, in place of a one-line `get.sh`: Ghostwriter installs on Oma
 Linux on Omarchy: the Linux port (Phase 13) and the package. Rolled into 2.0.0 on 2026-12-05.
 
 ## Later for Linux
-- Offer Ghostwriter to Omarchy itself: `omarchy-install-dictation-ghostwriter` in their dictation list, and the package in their repo next to Superwhisper's
-- Paste on desktops other than Hyprland (GNOME, KDE), which need another way to press keys (Linux is Omarchy only for now)
+Linux means Omarchy only (decided 2026-12-05); other distros and desktops aren't planned.
 - Transcribe while I talk, so NVIDIA's slow wake-up on Linux (about 0.2 s) is hidden
 
 ## Later

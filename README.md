@@ -36,15 +36,15 @@ PCs with an NVIDIA card start on Phantom. Everything else starts on Wisp, so the
 
 ### Omarchy (Linux)
 
-Ghostwriter is in the AUR as `ghostwriter-dictation`. Only the package has its own name, since Arch already has an app called ghostwriter (a Markdown editor):
+Ghostwriter on Linux is made for Omarchy. Paste this into a terminal:
 
 ```
-yay -S ghostwriter-dictation
+mkdir -p ~/Applications && curl -fLo ~/Applications/Ghostwriter-x86_64.AppImage https://github.com/Vultify/ghostwriter/releases/latest/download/Ghostwriter-x86_64.AppImage && chmod +x ~/Applications/Ghostwriter-x86_64.AppImage && setsid -f ~/Applications/Ghostwriter-x86_64.AppImage
 ```
 
-Start **Ghostwriter** from Omarchy's app launcher. The first start downloads the speech model picked for your PC (0.15 to 1.6 GB, one time only), puts its panel in the bar, and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
+That downloads Ghostwriter as one file into `~/Applications`, lets it run, and starts it on its own, so the terminal can be closed. The first start adds Ghostwriter to Omarchy's app launcher, downloads the speech model picked for your PC (0.15 to 1.6 GB, one time only), puts its panel in the bar, and adds Ghostwriter to Omarchy's dictation menu. Pick it there, under **Setup > Defaults > Dictation**, and Omarchy's own keys run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free.
 
-Omarchy's Update keeps it up to date with the rest of your system. It dictates with whisper.cpp on every graphics card, and your settings, dictionary, and history live in `~/.local/share/ghostwriter`. The rest of this page is written for Windows. The features are the same on Omarchy; where it says Start menu or tray, think app launcher and bar.
+**Updating:** click **Check for updates** in Ghostwriter's menu. It downloads the new AppImage, checks it against the release's checksum, and starts again. It dictates with whisper.cpp on every graphics card, and your settings, dictionary, and history live in `~/.local/share/ghostwriter`. The rest of this page is written for Windows. The features are the same on Omarchy; where it says Start menu or tray, think app launcher and bar.
 
 ## Usage
 
@@ -108,6 +108,10 @@ Then run the tests:
 ```
 
 The tests briefly use the clipboard (and put it back) and pop up a small test window to paste into. Leave the PC alone for the minute or so they take; if another window grabs focus, the paste tests fail on purpose rather than type into it.
+
+## Building the AppImage
+
+`JOBS=4 scripts/build_appimage.sh` builds `Ghostwriter-x86_64.AppImage` in `.tools/appimage`, with its own Python, the exact tested packages, and whisper.cpp built with Vulkan. It runs on Omarchy's own GTK, WebKitGTK, PipeWire, and graphics drivers, which every Omarchy install has. Build releases from a clean checkout.
 
 ## Building whisper.cpp
 

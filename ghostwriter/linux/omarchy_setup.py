@@ -61,7 +61,10 @@ def set_up(link: bool | None = None, source: Path = SOURCE, plugins: Path | None
                 show_in_bar()
             _mark_shown(marker)
         elif changed:
-            _omarchy_shell("rescanPlugins")  # so the bar loads the new panel files
+            # The bar keeps the panel code it compiled at login: neither a rescan nor its plugin reload swaps in new
+            # files (tried 2026-12-05), so an update that changed the panel restarts the bar once. Omarchy's
+            # restart command refuses while the screen is locked.
+            subprocess.run(["omarchy-restart-shell"], capture_output=True, timeout=60)
     except (OSError, ValueError, subprocess.SubprocessError):
         log.warning("Couldn't put Ghostwriter's panel in Omarchy's bar", exc_info=True)
 

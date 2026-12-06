@@ -20,7 +20,7 @@ from ghostwriter.dictionary import DICTIONARY_PATH, DictionaryFile
 from ghostwriter.history import History
 from ghostwriter.indicator import Indicator
 from ghostwriter.other_sounds import OtherSounds
-from ghostwriter.paths import LOG_PATH, RECORDINGS_DIR, SPEED_TEST_CLIP, USER_DIR
+from ghostwriter.paths import APPIMAGE, LOG_PATH, RECORDINGS_DIR, SPEED_TEST_CLIP, USER_DIR
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import Settings
 from ghostwriter.speech import SpeechEngine
@@ -314,13 +314,19 @@ class StatusDisplay:
 
 
 def main() -> None:
+    if APPIMAGE:  # an AppImage run from anywhere else moves into ~/Applications first, and starts again from there
+        from ghostwriter.linux import appimage
+        if moved_to := appimage.move_into_place():
+            appimage.restart_from(moved_to)
     claimed = claim_single_instance()
     # Only the copy that runs moves my files, and before its log opens in their new folder.
     moved, left, error = _move_user_files() if claimed else ([], [], None)
     _set_up_logging()
     _log_move(moved, left, error)
     if not claimed:
-        open_window()  # starting it again, like from the Start menu, just opens the window
+        window = open_window()  # starting it again, like from the Start menu, just opens the window
+        if APPIMAGE and window:
+            window.wait()  # the window runs from this copy's AppImage folder, which goes away when this copy ends
         return
     try:
         _run()
@@ -412,8 +418,14 @@ def _run() -> None:
     if sys.platform == "linux":
         # Its panel in Omarchy's bar and its row in Omarchy's menu, in the background. Before the hotkey, which on a
         # new install can't work until Ghostwriter is picked from that row.
-        from ghostwriter.linux import omarchy_setup
-        threading.Thread(target=omarchy_setup.set_up, name="Omarchy setup", daemon=True).start()
+        from ghostwriter.linux import appimage, omarchy_setup
+
+        def set_up() -> None:
+            if APPIMAGE:
+                appimage.set_up()  # first, since Omarchy's menu row only shows once its commands are there
+            omarchy_setup.set_up()
+
+        threading.Thread(target=set_up, name="Omarchy setup", daemon=True).start()
     dictation.start()
     tray.set_state(State.READY)
     startup.write(model="ready", tier=speech.name, device=speech.device)

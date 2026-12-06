@@ -15,9 +15,13 @@ import shutil
 import signal
 from pathlib import Path
 
+from ghostwriter import paths
 from ghostwriter.paths import PROJECT, PYTHON
 
 BACKEND = "ghostwriter"  # the name Omarchy knows Ghostwriter by
+# The command that starts the Arch package or the AppImage. Not `ghostwriter`, which Arch's Markdown editor of that
+# name installs; only a git checkout uses that name, in ~/.local/bin.
+INSTALLED_LAUNCHER = "ghostwriter-dictation"
 HOLD_KEY = "Right Alt"
 TOGGLE_KEY = "Alt + Space"
 MENU_PLACE = "Setup > Defaults > Dictation"
@@ -67,23 +71,28 @@ def keys(uses_altgr: bool) -> dict[str, str | None]:
     return {"desktop": "Omarchy", "hold": None if uses_altgr else HOLD_KEY, "toggle": TOGGLE_KEY, "change": MENU_PLACE}
 
 
-def command_files(launcher: str, project: Path, python: Path) -> dict[str, str]:
-    """The command that starts Ghostwriter, named launcher, plus Omarchy's adapter and installer, which start it by
-    that name. Each name maps to its file's text."""
+def command_files(launcher: str, command: list[str], folder: Path) -> dict[str, str]:
+    """The command that starts Ghostwriter, named launcher, which runs command in folder, plus Omarchy's adapter and
+    installer, which start it by that name. Each name maps to its file's text."""
     signals = {f"{name}_signal": number.name.removeprefix("SIG") for name, number in SIGNALS.items()}
     return {
-        launcher: _LAUNCHER.format(made_by=MADE_BY, project=shlex.quote(str(project)), python=shlex.quote(str(python))),
+        launcher: _LAUNCHER.format(made_by=MADE_BY, folder=shlex.quote(str(folder)), command=shlex.join(command)),
         f"omarchy-dictation-{BACKEND}": _ADAPTER.format(made_by=MADE_BY, launcher=launcher, **signals),
         f"omarchy-install-dictation-{BACKEND}": _INSTALLER.format(made_by=MADE_BY, launcher=launcher),
     }
 
 
 def add_commands(folder: Path | None = None) -> list[Path]:
-    """Add `ghostwriter`, Omarchy's adapter for it, and its installer, leaving alone any file by those names that
-    Ghostwriter didn't make."""
+    """Add the command that starts this copy (`ghostwriter` for a git checkout, `ghostwriter-dictation` for the
+    AppImage, pointing at the AppImage file), Omarchy's adapter for it, and its installer, leaving alone any file by
+    those names that Ghostwriter didn't make."""
     folder = folder or bin_folder()
+    if paths.APPIMAGE:
+        files = command_files(INSTALLED_LAUNCHER, [str(paths.APPIMAGE)], paths.APPIMAGE.parent)
+    else:
+        files = command_files(BACKEND, [str(PYTHON), "-m", "ghostwriter"], PROJECT)
     added = []
-    for name, text in command_files(BACKEND, PROJECT, PYTHON).items():
+    for name, text in files.items():
         path = folder / name
         if path.exists() and MADE_BY not in path.read_text(encoding="utf-8", errors="replace"):
             continue
@@ -128,8 +137,8 @@ _MENU_ROW = (
 _LAUNCHER = """#!/bin/bash
 # Starts Ghostwriter: opens its window, or with --tray just the ghost in the bar.
 {made_by}
-cd -- {project} || exit 1
-exec {python} -m ghostwriter "$@"
+cd -- {folder} || exit 1
+exec {command} "$@"
 """
 
 _ADAPTER = """#!/bin/bash
