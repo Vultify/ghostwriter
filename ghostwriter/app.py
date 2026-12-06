@@ -21,7 +21,8 @@ from ghostwriter.dictionary import DICTIONARY_PATH, DictionaryFile
 from ghostwriter.history import History
 from ghostwriter.indicator import Indicator
 from ghostwriter.other_sounds import OtherSounds
-from ghostwriter.paths import APPIMAGE, LOG_PATH, RECORDINGS_DIR, SETUP_INSTALL, SPEED_TEST_CLIP, USER_DIR
+from ghostwriter.paths import (APPIMAGE, LOG_PATH, OLD_INSTALL_NOTE, RECORDINGS_DIR, SETUP_INSTALL, SPEED_TEST_CLIP,
+                               USER_DIR)
 from ghostwriter.recorder import Recorder, list_microphones
 from ghostwriter.settings import Settings
 from ghostwriter.speech import SpeechEngine
@@ -324,7 +325,8 @@ def main() -> None:
     moved, left, error = _move_user_files() if claimed else ([], [], None)
     _set_up_logging()
     _log_move(moved, left, error)
-    if claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not left and not error:
+    # Files left behind because the new folder has its own aren't program files, so they stay where they are.
+    if claimed and SETUP_INSTALL and user_files.OLD_USER_DIR and not error:
         # Its own thread, since a gigabyte of small files takes a while to delete.
         threading.Thread(target=_remove_one_line_install, args=(user_files.OLD_USER_DIR,), name="Old install",
                          daemon=True).start()
@@ -542,6 +544,10 @@ def check_for_updates(tray: Tray) -> None:
     if updates.is_git_checkout():
         tray.notify("This copy of Ghostwriter is a git checkout, so update it with git pull instead.")
         return
+    if sys.platform == "win32" and not SETUP_INSTALL:  # only a copy the setup installed can run the next setup
+        tray.notify("This copy wasn't installed by Ghostwriter-Setup.exe. To update it, download the setup from "
+                    "github.com/Vultify/ghostwriter/releases/latest.")
+        return
     try:
         latest = updates.latest_version()
     except Exception as error:
@@ -584,6 +590,7 @@ def _remove_one_line_install(folder: Path) -> None:
         log.warning("Couldn't remove %s from the old install in %s yet", ", ".join(stuck), folder)
     else:
         log.info("Removed the old install's program files from %s", folder)
+        (USER_DIR / OLD_INSTALL_NOTE).unlink(missing_ok=True)  # get.ps1's note of where it was, done with now
 
 
 def claim_single_instance(name: str = INSTANCE_NAME) -> bool:

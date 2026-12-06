@@ -76,6 +76,9 @@ def remove_one_line_install(folder: Path) -> list[str]:
         path = folder / name
         if not (path.exists() or path.is_symlink()):
             continue
+        if name == "ghostwriter" and stuck:
+            stuck.append(name)  # kept, so the folder is still recognized and the rest is tried on the next start
+            continue
         try:
             _remove(path)
         except OSError:

@@ -49,6 +49,22 @@
         Set-Location -LiteralPath $work
         [Environment]::CurrentDirectory = $work
 
+        # 1.7.0's Check for updates names its own folder in GHOSTWRITER_HOME. One outside ~\Ghostwriter (unzipped from
+        # GitHub and set up with install.bat) is closed here, since the setup only knows ~\Ghostwriter, and noted for
+        # the new copy, which moves your files out of it. Never a git checkout, which 1.7.0 doesn't update anyway.
+        $old = $env:GHOSTWRITER_HOME
+        if ($old -and (Test-Path -LiteralPath (Join-Path $old 'ghostwriter\__init__.py')) -and
+                -not (Test-Path -LiteralPath (Join-Path $old '.git'))) {
+            $old = (Resolve-Path -LiteralPath $old).ProviderPath
+            $prefix = $old.TrimEnd('\') + '\'
+            Get-CimInstance Win32_Process |
+                Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            $userFiles = Join-Path $env:APPDATA 'Ghostwriter'
+            New-Item -ItemType Directory -Force -Path $userFiles | Out-Null
+            [IO.File]::WriteAllText((Join-Path $userFiles 'old-install.txt'), $old)  # paths.OLD_INSTALL_NOTE
+        }
+
         Say 'Installing. Ghostwriter closes now, and starts again in the tray when it is done...'
         # Waiting on the setup alone: Start-Process -Wait would also wait for the Ghostwriter it starts.
         $process = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru

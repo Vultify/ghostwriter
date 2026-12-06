@@ -106,10 +106,18 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  { Uninstall removes the whole program folder, so it must be this one, never one picked with /DIR= like Documents. }
+  if CompareText(RemoveBackslash(ExpandConstant('{app}')), ExpandConstant('{autopf}\{#AppName}')) <> 0 then
+  begin
+    Result := '{#AppName} installs only in ' + ExpandConstant('{autopf}\{#AppName}') + '.';
+    Exit;
+  end;
   StartedWithWindows := FileExists(ExpandConstant('{userstartup}\{#AppName}.lnk'));
   CloseProgramsIn(ExpandConstant('{app}'));
-  { A copy from the old one-line install. The new copy moves my files out of that folder when it starts. }
-  CloseProgramsIn(ExpandConstant('{%USERPROFILE}\{#AppName}'));
+  { A copy from the old one-line install, unless it's someone's own git checkout. The new copy moves my files out of
+    that folder when it starts. }
+  if not DirExists(ExpandConstant('{%USERPROFILE}\{#AppName}\.git')) then
+    CloseProgramsIn(ExpandConstant('{%USERPROFILE}\{#AppName}'));
   Result := '';
 end;
 

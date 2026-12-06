@@ -16,6 +16,9 @@ APPIMAGE = (Path(os.environ["APPIMAGE"]) if os.environ.get("APPIMAGE") and _APPD
             and Path(_APPDIR).resolve() == PROJECT else None)
 SETUP_MARKER = ".setup-install"  # put in the program folder by the Windows setup .exe (scripts/build_setup.ps1)
 SETUP_INSTALL = sys.platform == "win32" and (PROJECT / SETUP_MARKER).is_file()
+# Written in my files' folder by get.ps1 when the copy it replaces lives somewhere other than ~\Ghostwriter, like one
+# unzipped from GitHub and set up with install.bat: that copy's folder, so the new copy moves my files out of it.
+OLD_INSTALL_NOTE = "old-install.txt"
 _TESTS_DIR = os.environ.get("GHOSTWRITER_USER_DIR")  # for tests, which must never touch my real files
 
 
@@ -31,18 +34,28 @@ def user_dir(platform: str, setup_install: bool, environ: dict[str, str], home: 
 
 def old_user_dir(platform: str, setup_install: bool, environ: dict[str, str], home: Path) -> Path | None:
     """Where an older copy kept my files before they moved to user_dir: the program folder on Linux, and on Windows
-    the folder the one-line install (get.ps1) put Ghostwriter in, when the setup .exe replaced it. None for a Windows
-    git checkout, whose files never moved, and for the tests, whose throwaway folder would take my real files with
-    it when it's deleted."""
+    the folder of the copy the setup .exe replaced (the one get.ps1 noted, or the one-line install's ~\\Ghostwriter).
+    None for a Windows git checkout, whose files never moved, and for the tests, whose throwaway folder would take
+    my real files with it when it's deleted."""
     if environ.get("GHOSTWRITER_USER_DIR"):
         return None
-    if platform == "win32":
-        one_line_install = home / "Ghostwriter"
-        if (setup_install and (one_line_install / "ghostwriter" / "__init__.py").is_file()
-                and not (one_line_install / ".git").exists() and not (one_line_install / SETUP_MARKER).exists()):
-            return one_line_install
+    if platform != "win32":
+        return None if APPIMAGE else PROJECT
+    if not setup_install:
         return None
-    return None if APPIMAGE else PROJECT
+    folders = [home / "Ghostwriter"]
+    try:
+        noted = (user_dir(platform, setup_install, environ, home) / OLD_INSTALL_NOTE).read_text("utf-8-sig").strip()
+    except OSError:
+        noted = ""
+    if noted and Path(noted).is_absolute():
+        folders.insert(0, Path(noted))
+    for folder in folders:
+        # Only an old copy: never someone's own checkout, or a folder the setup installed itself.
+        if ((folder / "ghostwriter" / "__init__.py").is_file() and not (folder / ".git").exists()
+                and not (folder / SETUP_MARKER).exists()):
+            return folder
+    return None
 
 
 USER_DIR = user_dir(sys.platform, SETUP_INSTALL, dict(os.environ), Path.home())
