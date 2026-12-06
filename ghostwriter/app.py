@@ -52,6 +52,9 @@ DOWNLOAD_MESSAGE = (
     "Downloading the speech model (about {size}). This only happens once and can take a few minutes. "
     "I'll let you know when it's ready."
 )
+# A later download from a tray-only start, like one after an update: no Ready notice follows it, so none is promised.
+DOWNLOAD_AGAIN_MESSAGE = ("Downloading the speech model (about {size}). It can take a few minutes, and dictation "
+                          "works once it's done.")
 SLOW_MESSAGE = (
     "Ghostwriter couldn't find a graphics card it can use, so it's running on the processor. Each dictation can "
     "take 10 seconds or more. Updating your graphics drivers may fix it."
@@ -362,7 +365,7 @@ def _run() -> None:
     picker = TierPicker()
     tier = settings.tier if settings.tier != models.AUTO else picker.start(desktop.has_nvidia_card())
     # The first run is a new install's first download. Any later tier's first download is a switch.
-    first_run = not any(models.downloaded(each.name) for each in models.TIERS)
+    first_run = not models.used_before()
     last_device = startup.read().get("device")  # from the last run, before this run's status replaces it
     # Written before the window opens, so on the first run it opens on the welcome and shows the download.
     startup.write(model="loading" if models.downloaded(tier) else "downloading", tier=tier, first_run=first_run)
@@ -371,8 +374,9 @@ def _run() -> None:
         open_window()
     if not models.downloaded(tier):
         log.info("Downloading %s's speech model", models.tier(tier).label)
-        if first_run and not show_window:
-            tray.notify(DOWNLOAD_MESSAGE.format(size=models.tier(tier).size))
+        if not show_window:  # like a model downloaded again after an update, with no window to show it in
+            message = DOWNLOAD_MESSAGE if first_run else DOWNLOAD_AGAIN_MESSAGE
+            tray.notify(message.format(size=models.tier(tier).size))
 
     speech = SpeechEngine()
     tier = _load_first_tier(speech, tier, first_run, picker if settings.tier == models.AUTO else None)

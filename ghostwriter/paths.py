@@ -75,6 +75,13 @@ LOG_DIR = USER_DIR / "logs"
 LOG_PATH = LOG_DIR / "ghostwriter.log"
 WINDOW_LOG_PATH = LOG_DIR / "window.log"
 WHISPER_CPP_DIR = PROJECT / ".whisper-cpp"  # the speech engine, for every graphics card
+# The speech models Ghostwriter downloads, kept apart from my files since they can always be downloaded again, and
+# apart from the program, which an update replaces. Shared by every copy on the PC, like a git checkout's.
+if sys.platform == "win32":
+    MODELS_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Ghostwriter" / "models"
+else:
+    _cache_home = Path(os.environ.get("XDG_CACHE_HOME", ""))
+    MODELS_DIR = (_cache_home if _cache_home.is_absolute() else Path.home() / ".cache") / "ghostwriter" / "models"
 WHISPER_SERVER = WHISPER_CPP_DIR / ("whisper-server.exe" if sys.platform == "win32" else "whisper-server")
 WEB_DATA_DIR = USER_DIR / ".webview"  # the app window's scratch space, cleared on every start
 # The Python this copy runs on: its .venv in a git checkout, and otherwise the one it was started with, like the

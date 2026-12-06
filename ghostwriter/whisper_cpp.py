@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from ghostwriter.audio import SAMPLE_RATE, wav_bytes
-from ghostwriter.models import VAD_MODEL, VAD_REPO, WHISPER_CPP_REPO, DownloadProgress, fetch
+from ghostwriter.models import VAD_MODEL, VAD_REPO, WHISPER_CPP_REPO, DownloadProgress, model_file
 from ghostwriter.paths import LOG_DIR, WHISPER_SERVER as SERVER
 from ghostwriter.system import processes
 
@@ -44,11 +44,10 @@ class WhisperCppError(RuntimeError):
     pass
 
 
-def model_paths(model_file: str, on_progress: DownloadProgress = lambda done, total: None) -> tuple[Path, Path]:
+def model_paths(model: str, on_progress: DownloadProgress = lambda done, total: None) -> tuple[Path, Path]:
     """A tier's speech model and the silence detector, downloaded on first use."""
-    vad = Path(fetch(VAD_REPO, [VAD_MODEL])) / VAD_MODEL
-    model = Path(fetch(WHISPER_CPP_REPO, [model_file], on_progress)) / model_file
-    return model, vad
+    vad = model_file(VAD_REPO, VAD_MODEL)  # first, since it's small: the progress bar then ends when it's all done
+    return model_file(WHISPER_CPP_REPO, model, on_progress), vad
 
 
 def pick_device(server_log: str) -> tuple[int, str] | None:
@@ -140,6 +139,8 @@ class WhisperCpp:
         deadline = time.perf_counter() + START_SECONDS
         while not self._answers():
             if self._server.poll() is not None:
+                log.warning("whisper.cpp stopped while starting with %s: %s", self.model,
+                            SERVER_LOG.read_text(encoding="utf-8", errors="replace")[-500:].strip())
                 raise WhisperCppError(f"whisper.cpp stopped while starting. Details are in {SERVER_LOG}")
             if time.perf_counter() > deadline:
                 self._stop()

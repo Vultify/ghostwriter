@@ -68,10 +68,9 @@ class SpeechEngine:
     def switch_to(self, tier: str) -> None:
         """Start using another tier. It loads in the background; asking for the running one does nothing."""
         with self._lock:
-            if tier == self.name:
-                self._failed = ""
             if tier == self._failed:
-                return
+                return  # asked again with nothing else picked in between, like by another settings change
+            self._failed = ""  # any other pick means a later pick of the failed tier is a real retry
             self._wanted = tier
             if tier == self.name or self._switching:
                 return
@@ -104,10 +103,14 @@ class SpeechEngine:
                 log.exception("Couldn't switch to %s", models.tier(tier).label)
                 startup.write(self.status_path, model="failed", tier=tier, running=self.name, device=self.device)
                 with self._lock:
-                    self._failed = tier
-                    self._switching = False
+                    picked_another = self._wanted != tier  # while it loaded, which still gets its turn
+                    if not picked_another:
+                        self._failed = tier  # asked for again with nothing else picked, it's left alone
+                        self._switching = False
                 if self.on_switched:
                     self.on_switched(tier, False)
+                if picked_another:
+                    continue
                 return
             with self._in_use:
                 old, self._engine, self.name = self._engine, new, tier
