@@ -111,6 +111,12 @@ begin
   Result := '';
 end;
 
+function InitializeUninstall: Boolean;
+begin
+  CloseProgramsIn(ExpandConstant('{app}'));
+  Result := True;
+end;
+
 { Where the Hugging Face library keeps the downloaded speech models, the way it decides it. }
 function ModelCache: String;
 begin
@@ -128,9 +134,6 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   UserFiles: String;
 begin
-  { Closed only once the uninstall is confirmed and about to remove the files, so saying No leaves it running. }
-  if CurUninstallStep = usUninstall then
-    CloseProgramsIn(ExpandConstant('{app}'));
   if CurUninstallStep <> usPostUninstall then
     Exit;
   UserFiles := ExpandConstant('{userappdata}\{#AppName}');
