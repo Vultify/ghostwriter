@@ -68,10 +68,9 @@ class SpeechEngine:
     def switch_to(self, tier: str) -> None:
         """Start using another tier. It loads in the background; asking for the running one does nothing."""
         with self._lock:
-            if tier == self.name:
-                self._failed = ""
             if tier == self._failed:
-                return
+                return  # asked again with nothing else picked in between, like by another settings change
+            self._failed = ""  # any other pick means a later pick of the failed tier is a real retry
             self._wanted = tier
             if tier == self.name or self._switching:
                 return

@@ -5,15 +5,19 @@ Every PC dictates with whisper.cpp, which runs on any graphics card through Vulk
 tiers are named by how strong a PC they're for, and Ghostwriter picks one on its own (see tiers.py).
 """
 
+import logging
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from huggingface_hub import snapshot_download, try_to_load_from_cache
 from huggingface_hub.utils import tqdm as hf_tqdm
 
-from ghostwriter.paths import WHISPER_SERVER
+from ghostwriter.paths import MODELS_DIR, WHISPER_SERVER
 
 DownloadProgress = Callable[[int, int], None]  # bytes downloaded so far, and the total
+log = logging.getLogger("ghostwriter")
 
 WHISPER_CPP_REPO = "ggerganov/whisper.cpp"
 VAD_REPO = "ggml-org/whisper-vad"
@@ -68,24 +72,47 @@ def whisper_cpp_installed() -> bool:
     return WHISPER_SERVER.exists()
 
 
-def downloaded(name: str) -> bool:
+def downloaded(name: str, folder: Path = MODELS_DIR) -> bool:
     """Whether a tier's model and the silence detector are both on this PC."""
-    files = [(WHISPER_CPP_REPO, BY_NAME[name].model), (VAD_REPO, VAD_MODEL)]
-    return all(any(isinstance(try_to_load_from_cache(repo, file, revision=revision), str)
-                   for revision in (REVISIONS[repo], None))  # None: whatever version is already on disk
-               for repo, file in files)
+    files = ((WHISPER_CPP_REPO, BY_NAME[name].model), (VAD_REPO, VAD_MODEL))
+    return all(on_disk(repo, file, folder) for repo, file in files)
 
 
-def fetch(repo: str, patterns: list[str], on_progress: DownloadProgress = lambda done, total: None) -> str:
-    """A model's folder on disk, found offline so startup never goes online. Only its first use downloads it,
-    at the tested version; a copy downloaded earlier at another version keeps working."""
-    for revision in (REVISIONS[repo], None):
-        try:
-            return snapshot_download(repo, revision=revision, allow_patterns=patterns, local_files_only=True)
-        except Exception:  # not on disk at this version
-            continue
-    return snapshot_download(repo, revision=REVISIONS[repo], allow_patterns=patterns,
-                             tqdm_class=_progress_bars(on_progress))
+def model_file(repo: str, file: str, on_progress: DownloadProgress = lambda done, total: None,
+               folder: Path = MODELS_DIR) -> Path:
+    """A model file on disk, found offline so startup never goes online. Only its first use downloads it, at the
+    tested version, into Ghostwriter's own models folder as a plain file."""
+    if found := on_disk(repo, file, folder):
+        return found
+    target = folder / repo.replace("/", "--")
+    log.info("Downloading %s from %s", file, repo)
+    snapshot_download(repo, revision=REVISIONS[repo], allow_patterns=[file], local_dir=target,
+                      tqdm_class=_progress_bars(on_progress))
+    if not (target / file).is_file():
+        raise FileNotFoundError(f"{file} didn't arrive from {repo}")
+    return target / file
+
+
+def on_disk(repo: str, file: str, folder: Path = MODELS_DIR) -> Path | None:
+    """Where a model file already is: Ghostwriter's own models folder, or the Hugging Face library's cache, where
+    versions before 2.0.0 downloaded them, at any version, so nothing already downloaded is downloaded again."""
+    own = folder / repo.replace("/", "--") / file
+    if own.is_file():
+        return own
+    for revision in (REVISIONS[repo], None):  # None: whatever version is already on disk
+        cached = try_to_load_from_cache(repo, file, revision=revision)
+        if isinstance(cached, str) and _usable(Path(cached)):
+            return Path(cached)
+    return None
+
+
+def _usable(path: Path) -> bool:
+    """The cache's newer downloads reach each file through two links. On Windows, Ghostwriter sometimes couldn't
+    follow them while every other program could (2026-12-06, a Wisp model that wouldn't load), so there only a plain
+    file counts, and one behind links is downloaded again into the models folder."""
+    if sys.platform == "win32":
+        return path.is_file() and not path.is_symlink()
+    return path.is_file()
 
 
 def _progress_bars(on_progress: DownloadProgress) -> type[hf_tqdm]:

@@ -3,6 +3,10 @@ window."""
 
 import inspect
 import json
+import sys
+from pathlib import Path
+
+import pytest
 
 from ghostwriter import models, startup
 from ghostwriter.app import SLOW_MESSAGE, ready_notice
@@ -10,43 +14,84 @@ from ghostwriter.settings import HOTKEYS
 from ghostwriter.speech import _download_reporter
 from ghostwriter.whisper_cpp import PROCESSOR
 
-def _fake_hub(monkeypatch, downloaded: bool) -> list[bool]:
-    """Stands in for huggingface_hub, reporting progress the way it does: bytes received, plus a bar counting files."""
+def _fake_hub(monkeypatch, cached: dict[str | None, str] | None = None) -> list[dict]:
+    """Stands in for huggingface_hub: a download reports progress the way it does (bytes received, plus a bar
+    counting files) and writes the file into the folder it's given. cached is what its own cache already holds, by
+    version."""
     calls = []
 
-    def snapshot_download(repo, allow_patterns, local_files_only=False, tqdm_class=None, revision=None):
-        calls.append(local_files_only)
-        if local_files_only and not downloaded:
-            raise FileNotFoundError("not downloaded yet")
-        if tqdm_class:
-            received = tqdm_class(total=0, name="huggingface_hub.snapshot_download.transfer", disable=True)
-            received.total = 300  # the total grows as each file starts
-            files = tqdm_class(total=5, name="huggingface_hub.snapshot_download", disable=True)
-            for _ in range(3):
-                received.update(100)
-            files.update(5)
-        return "models/turbo"
+    def snapshot_download(repo, revision, allow_patterns, local_dir, tqdm_class=None):
+        calls.append({"repo": repo, "revision": revision, "files": allow_patterns, "folder": Path(local_dir)})
+        received = tqdm_class(total=0, name="huggingface_hub.snapshot_download.transfer", disable=True)
+        received.total = 300  # the total grows as each file starts
+        files = tqdm_class(total=5, name="huggingface_hub.snapshot_download", disable=True)
+        for _ in range(3):
+            received.update(100)
+        files.update(5)
+        Path(local_dir).mkdir(parents=True, exist_ok=True)
+        for name in allow_patterns:
+            (Path(local_dir) / name).write_bytes(b"model")
+        return str(local_dir)
 
     monkeypatch.setattr(models, "snapshot_download", snapshot_download)
+    monkeypatch.setattr(models, "try_to_load_from_cache",
+                        lambda repo, name, revision=None: (cached or {}).get(revision))
     return calls
 
 
-def test_the_first_run_downloads_and_reports_the_bytes_received(monkeypatch):
-    calls = _fake_hub(monkeypatch, downloaded=False)
+def test_the_first_run_downloads_a_plain_file_into_the_models_folder(monkeypatch, tmp_path):
+    calls = _fake_hub(monkeypatch)
     progress = []
-    assert models.fetch(models.WHISPER_CPP_REPO, [models.WISP.model],
-                        on_progress=lambda done, total: progress.append((done, total))) == "models/turbo"
-    assert calls == [True, True, False]  # looked on disk first, at the tested version and then any version
+    path = models.model_file(models.WHISPER_CPP_REPO, models.WISP.model, lambda done, total: progress.append((done, total)),
+                             folder=tmp_path)
+    assert path == tmp_path / "ggerganov--whisper.cpp" / models.WISP.model and path.read_bytes() == b"model"
+    assert calls == [{"repo": models.WHISPER_CPP_REPO, "revision": models.REVISIONS[models.WHISPER_CPP_REPO],
+                      "files": [models.WISP.model], "folder": path.parent}]  # at the tested version
     assert progress == [(100, 300), (200, 300), (300, 300)]
 
 
-def test_an_already_downloaded_model_starts_offline(monkeypatch):
-    calls = _fake_hub(monkeypatch, downloaded=True)
-    progress = []
-    assert models.fetch(models.WHISPER_CPP_REPO, [models.WISP.model],
-                        on_progress=lambda done, total: progress.append(done)) == "models/turbo"
-    assert calls == [True]
-    assert progress == []
+def test_a_model_already_in_the_models_folder_starts_offline(monkeypatch, tmp_path):
+    calls = _fake_hub(monkeypatch)
+    first = models.model_file(models.VAD_REPO, models.VAD_MODEL, folder=tmp_path)
+    assert models.model_file(models.VAD_REPO, models.VAD_MODEL, folder=tmp_path) == first
+    assert len(calls) == 1
+
+
+def test_a_plain_file_from_an_older_version_in_the_huggingface_cache_isnt_downloaded_again(monkeypatch, tmp_path):
+    older = tmp_path / "hub" / "ggml-large-v3-turbo.bin"
+    older.parent.mkdir()
+    older.write_bytes(b"model")
+    calls = _fake_hub(monkeypatch, cached={None: str(older)})  # not at the tested version, but on disk
+    assert models.model_file(models.WHISPER_CPP_REPO, models.PHANTOM.model, folder=tmp_path / "models") == older
+    assert calls == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Linux follows the cache's links")
+def test_a_model_behind_the_huggingface_caches_links_is_downloaded_again_on_windows(monkeypatch, tmp_path):
+    """The cache's newer downloads are links to links. Ghostwriter on Windows once couldn't open one that every other
+    program could (2026-12-06), so it gets its own plain copy instead."""
+    blob = tmp_path / "hub" / "blob"
+    blob.parent.mkdir()
+    blob.write_bytes(b"model")
+    link = tmp_path / "hub" / "ggml-base.en.bin"
+    try:
+        link.symlink_to(blob)
+    except OSError:
+        pytest.skip("this PC can't make links (needs Developer Mode)")
+    calls = _fake_hub(monkeypatch, cached={models.REVISIONS[models.WHISPER_CPP_REPO]: str(link)})
+    path = models.model_file(models.WHISPER_CPP_REPO, models.WISP.model, folder=tmp_path / "models")
+    assert path == tmp_path / "models" / "ggerganov--whisper.cpp" / models.WISP.model and not path.is_symlink()
+    assert len(calls) == 1
+
+
+def test_a_tier_counts_as_downloaded_only_with_the_silence_detector_too(monkeypatch, tmp_path):
+    monkeypatch.setattr(models, "try_to_load_from_cache", lambda repo, name, revision=None: None)
+    (tmp_path / "ggerganov--whisper.cpp").mkdir()
+    (tmp_path / "ggerganov--whisper.cpp" / models.WISP.model).write_bytes(b"model")
+    assert not models.downloaded(models.WISP.name, tmp_path)
+    (tmp_path / "ggml-org--whisper-vad").mkdir()
+    (tmp_path / "ggml-org--whisper-vad" / models.VAD_MODEL).write_bytes(b"model")
+    assert models.downloaded(models.WISP.name, tmp_path)
 
 
 def test_the_window_reads_what_the_tray_app_writes(tmp_path):
@@ -93,20 +138,3 @@ def test_huggingface_hub_still_names_the_bar_that_counts_downloaded_bytes():
     from huggingface_hub import _snapshot_download
 
     assert '"huggingface_hub.snapshot_download.transfer"' in inspect.getsource(_snapshot_download)
-
-
-def test_a_model_already_on_disk_at_another_version_isnt_downloaded_again(monkeypatch):
-    calls = []
-
-    def snapshot_download(repo, allow_patterns, local_files_only=False, tqdm_class=None, revision=None):
-        calls.append((revision, local_files_only))
-        if revision is not None and local_files_only:
-            raise FileNotFoundError("not on disk at the tested version")
-        return "models/older"
-
-    monkeypatch.setattr(models, "snapshot_download", snapshot_download)
-    monkeypatch.setattr(models, "try_to_load_from_cache",
-                        lambda repo, name, revision=None: None if revision else "models/older/model.bin")
-    assert models.fetch(models.VAD_REPO, [models.VAD_MODEL]) == "models/older"
-    assert calls == [(models.REVISIONS[models.VAD_REPO], True), (None, True)]  # never went online
-    assert models.downloaded(models.WISP.name)

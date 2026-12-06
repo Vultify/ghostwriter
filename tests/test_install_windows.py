@@ -80,5 +80,7 @@ def test_the_setup_is_built_the_way_the_code_expects():
     assert re.search(r"^OutputBaseFilename=\{#AppName\}-Setup$", script, re.M)
     assert '#define AppName "Ghostwriter"' in script and install.SETUP_FILE == "Ghostwriter-Setup.exe"
     assert f"'{paths.SETUP_MARKER}'" in BUILD_SCRIPT.read_text(encoding="utf-8")
+    assert paths.MODELS_DIR.parent.parent.name.lower() == "local" and paths.MODELS_DIR.parent.name == "Ghostwriter"
+    assert r"DelTree(ExpandConstant('{localappdata}\{#AppName}')" in script
     for repo in (models.WHISPER_CPP_REPO, models.VAD_REPO):
         assert f"'models--{repo.replace('/', '--')}'" in script

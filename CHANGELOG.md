@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Removed
 - faster-whisper and its NVIDIA-only libraries, so installs on NVIDIA PCs are about 2.3 GB smaller. An update removes them from an existing install.
 
+### Fixed
+- Wisp couldn't load on Windows once downloaded, so switching to it failed, and a PC set to Wisp wouldn't start. Ghostwriter now keeps the speech models it downloads as plain files in its own folder (`%LOCALAPPDATA%\Ghostwriter\models` on Windows, `~/.cache/ghostwriter/models` on Linux). Models downloaded by earlier versions are still used where they work, so nothing is downloaded again without need.
+- Picking a speech model again after it failed to load, with another one picked in between, now tries it again instead of doing nothing.
+
 ## [1.8.0] - 2026-11-29
 
 Ghostwriter comes to Linux: it installs on Omarchy as an Arch package, with its own panel in the bar. On every system, dictionary fixes see past a stray comma and the first dictation with whisper.cpp is quicker.

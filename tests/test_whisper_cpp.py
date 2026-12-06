@@ -198,6 +198,28 @@ def test_a_tier_that_fails_to_load_leaves_the_old_one_running(monkeypatch):
     assert attempts.count(models.PHANTOM.name) == 2
 
 
+def test_a_failed_tier_is_retried_after_picking_another_one_in_between(monkeypatch):
+    """Running Phantom, Wisp fails, Spirit is picked, then Wisp again: the second Wisp pick tries again instead of
+    being ignored without a word."""
+    monkeypatch.setattr(speech.startup, "write", lambda *args, **status: None)
+    attempts = []
+
+    def load_tier(name, first_run=False, path=None, running=""):
+        attempts.append(name)
+        if name == models.WISP.name and attempts.count(name) == 1:
+            raise OSError("whisper.cpp stopped while starting")
+        return FakeEngine(name)
+
+    monkeypatch.setattr(speech, "load_tier", load_tier)
+    engine = SpeechEngine()
+    engine.load(models.PHANTOM.name)
+    for tier in (models.WISP.name, models.SPIRIT.name, models.WISP.name):
+        engine.switch_to(tier)
+        _wait_for(lambda: not engine.switching)
+    assert engine.name == models.WISP.name
+    assert attempts == [models.PHANTOM.name, models.WISP.name, models.SPIRIT.name, models.WISP.name]
+
+
 def test_the_speed_test_times_the_tier_in_use(monkeypatch):
     monkeypatch.setattr(speech, "load_tier", lambda name, first_run=False, path=None, running="": FakeEngine(name))
     engine = SpeechEngine()

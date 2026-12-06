@@ -30,9 +30,7 @@ sys.path.insert(0, str(PROJECT))
 
 from ghostwriter.audio import SAMPLE_RATE  # noqa: E402
 from ghostwriter.dictionary import DictionaryFile  # noqa: E402
-from huggingface_hub import try_to_load_from_cache  # noqa: E402
-
-from ghostwriter.models import PHANTOM, REVISIONS, SPIRIT, WHISPER_CPP_REPO, WISP  # noqa: E402
+from ghostwriter.models import PHANTOM, SPIRIT, WHISPER_CPP_REPO, WISP, on_disk  # noqa: E402
 from ghostwriter.paths import RECORDINGS_DIR  # noqa: E402
 from ghostwriter.whisper_cpp import WhisperCpp, model_paths  # noqa: E402
 
@@ -56,7 +54,7 @@ def whisper_cpp_engine(file: str):
 
 
 def downloaded(file: str) -> bool:
-    return isinstance(try_to_load_from_cache(WHISPER_CPP_REPO, file, revision=REVISIONS[WHISPER_CPP_REPO]), str)
+    return on_disk(WHISPER_CPP_REPO, file) is not None
 
 
 def engines(download: bool) -> dict:

@@ -143,6 +143,8 @@ begin
       'Choose No to keep them for a later install.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
   begin
     DelTree(UserFiles, True, True, True);
+    { The speech models (paths.MODELS_DIR), and ones versions before 2.0.0 left in the Hugging Face cache. }
+    DelTree(ExpandConstant('{localappdata}\{#AppName}'), True, True, True);
     DelTree(AddBackslash(ModelCache) + 'models--ggerganov--whisper.cpp', True, True, True);
     DelTree(AddBackslash(ModelCache) + 'models--ggml-org--whisper-vad', True, True, True);
   end;
