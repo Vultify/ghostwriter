@@ -58,7 +58,7 @@ def start_update(folder: Path) -> None:
         return
     if not packaged(folder):
         raise RuntimeError("Only the ghostwriter-dictation package updates from here; a git checkout uses git pull")
-    subprocess.Popen([_TERMINAL, update_command(_tray_pid())], start_new_session=True,
+    subprocess.Popen([_TERMINAL, update_command(tray_pid())], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -78,7 +78,7 @@ def update_command(tray: int | None) -> str:
     return "; ".join(parts)
 
 
-def _tray_pid() -> int | None:
+def tray_pid() -> int | None:
     """The running Ghostwriter, from the status file it keeps for Omarchy's panel. The window asks for updates too,
     and it's the tray app that has to close, so the process has to be `-m ghostwriter` exactly, not the window's
     `-m ghostwriter.window`. The file is rewritten in place, so a half-written read is tried again."""

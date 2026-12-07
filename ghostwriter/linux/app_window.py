@@ -15,7 +15,7 @@ from gi.repository import GLib
 
 from ghostwriter.linux import hyprland, volume
 from ghostwriter.linux.shortcuts import APP_ID
-from ghostwriter.paths import PROJECT, WINDOW_LOG_PATH
+from ghostwriter.paths import APPIMAGE, PROJECT, WINDOW_LOG_PATH
 
 WEB_ENGINE = "gtk"  # pywebview's name for WebKitGTK
 OWN_FRAME = False  # the desktop frames the window, not the page
@@ -134,7 +134,8 @@ def style_frame(window, width: int, height: int) -> None:
 
 
 def _window_processes() -> list[int]:
-    """The app windows running from this install, found by their command line and folder."""
+    """The app windows running from this install, found by their command line and folder. Each start of the AppImage
+    runs from its own temporary folder, so a window opened by another start counts too when it's the same file."""
     found = []
     for entry in Path("/proc").iterdir():
         if not entry.name.isdigit() or int(entry.name) == os.getpid():
@@ -142,12 +143,20 @@ def _window_processes() -> list[int]:
         try:
             if not _runs_module((entry / "cmdline").read_bytes().split(b"\0"), _WINDOW_MODULE):
                 continue
-            folder = Path(os.readlink(entry / "cwd"))
+            ours = Path(os.readlink(entry / "cwd")) == PROJECT or (APPIMAGE is not None and _appimage(entry) == APPIMAGE)
         except OSError:  # gone already, or someone else's
             continue
-        if folder == PROJECT:
+        if ours:
             found.append(int(entry.name))
     return found
+
+
+def _appimage(process: Path) -> Path | None:
+    """The AppImage file a process was started from, which the AppImage runtime puts in its environment."""
+    for variable in (process / "environ").read_bytes().split(b"\0"):
+        if variable.startswith(b"APPIMAGE="):
+            return Path(os.fsdecode(variable.removeprefix(b"APPIMAGE=")))
+    return None
 
 
 def _runs_module(command: list[bytes], module: str) -> bool:
