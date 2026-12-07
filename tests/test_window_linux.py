@@ -2,6 +2,7 @@
 found to close or focus, and its page gets what it needs to look right on Linux."""
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -152,6 +153,27 @@ def test_opening_again_leaves_the_open_windows_rule_alone(monkeypatch):
     monkeypatch.setattr(app_window, "_window_processes", lambda: [])
     app_window.open_window()
     assert floated
+
+
+def test_closing_finds_a_window_another_start_of_the_same_appimage_opened(monkeypatch, tmp_path):
+    """Each start of the AppImage has its own temporary folder, so a window opened by a second start (the launcher,
+    while the tray app runs) is still closed when the tray app quits, as it does for an update."""
+    appimage = tmp_path / "Applications" / "Ghostwriter-x86_64.AppImage"
+    monkeypatch.setattr(app_window, "PROJECT", tmp_path / "mount-of-the-tray-app")
+    monkeypatch.setattr(app_window, "APPIMAGE", appimage)
+    window = [sys.executable, "-c", "import time; time.sleep(30)", "-m", "ghostwriter.window"]
+    same = subprocess.Popen(window, cwd=tmp_path, env={**os.environ, "APPIMAGE": str(appimage)})
+    other = subprocess.Popen(window, cwd=tmp_path, env={**os.environ, "APPIMAGE": str(tmp_path / "Other.AppImage")})
+    try:
+        time.sleep(0.3)
+        assert app_window._window_processes() == [same.pid]
+        app_window.close_window("Ghostwriter")
+        assert same.wait(timeout=5) is not None
+        assert other.poll() is None  # another AppImage's window stays open
+    finally:
+        for process in (same, other):
+            process.kill()
+            process.wait()
 
 
 def test_closing_finds_the_window_by_its_command_and_folder(monkeypatch, tmp_path):
