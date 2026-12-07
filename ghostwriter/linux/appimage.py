@@ -87,13 +87,23 @@ def update(appimage: Path | None = paths.APPIMAGE, timeout: float = 30) -> None:
     finally:
         draft.unlink(missing_ok=True)
     log.info("Updated %s; starting it again", appimage)
-    _restart_after_quitting(appimage)
-    os.kill(os.getpid(), signal.SIGINT)  # the same clean quit as Ctrl+C or the bar panel's Quit
+    from ghostwriter.linux import install
+
+    # Update runs in whichever process asked: the tray app (its menu) or the app window. Either way it's the tray app
+    # that has to quit, and quitting it closes the window too.
+    tray = install.tray_pid()
+    _restart_after_quitting(appimage, tray or os.getpid())
+    if tray:
+        os.kill(tray, signal.SIGINT)  # the same clean quit as Ctrl+C or the bar panel's Quit
+    else:
+        # No tray app running, so this is a window on its own. Its GTK loop never hands Python a SIGINT, but nothing
+        # handles SIGTERM there, so that ends it.
+        os.kill(os.getpid(), signal.SIGTERM)
 
 
-def _restart_after_quitting(appimage: Path) -> None:
-    """Start the new AppImage in the bar once this copy has quit. The starting marker keeps Omarchy's dictation keys
-    from starting a second copy in between, the way an Omarchy update does."""
+def _restart_after_quitting(appimage: Path, quitting: int) -> None:
+    """Start the new AppImage in the bar once the process quitting has quit. The starting marker keeps Omarchy's
+    dictation keys from starting a second copy in between, the way an Omarchy update does."""
     from ghostwriter.linux import install, tray_icon
 
     starting = tray_icon.STATUS_PATH.parent / install.STARTING_MARKER
@@ -101,7 +111,7 @@ def _restart_after_quitting(appimage: Path) -> None:
     starting.touch()
     start = ["uwsm-app", "--", str(appimage), "--tray"] if shutil.which("uwsm-app") else [str(appimage), "--tray"]
     script = 'while kill -0 "$1" 2>/dev/null; do sleep 0.1; done; shift; exec "$@"'
-    subprocess.Popen(["bash", "-c", script, "restart", str(os.getpid()), *start], start_new_session=True,
+    subprocess.Popen(["bash", "-c", script, "restart", str(quitting), *start], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

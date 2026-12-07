@@ -6,6 +6,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+from pathlib import Path
 
 import pytest
 
@@ -28,6 +30,11 @@ def package(tmp_path, monkeypatch):
 def running_tray(package):
     """A stand-in for the running tray app, started the way Omarchy's adapter recognizes it, with its status file."""
     stand_in = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "-m", "ghostwriter"])
+    cmdline = Path(f"/proc/{stand_in.pid}/cmdline")
+    for _ in range(50):  # until then it's still pytest's command line, and tray_pid wouldn't recognize it
+        if b"-m\0ghostwriter\0" in cmdline.read_bytes():
+            break
+        time.sleep(0.01)
     tray_icon.STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
     tray_icon.STATUS_PATH.write_text(json.dumps({"pid": stand_in.pid, "state": "ready"}))
     yield stand_in
@@ -121,7 +128,7 @@ def test_the_app_window_is_never_taken_for_the_tray_app(package):
     try:
         tray_icon.STATUS_PATH.parent.mkdir(parents=True, exist_ok=True)
         tray_icon.STATUS_PATH.write_text(json.dumps({"pid": window.pid, "state": "ready"}))
-        assert install._tray_pid() is None
+        assert install.tray_pid() is None
     finally:
         window.kill()
         window.wait()

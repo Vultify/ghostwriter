@@ -109,18 +109,43 @@ def _fake_github(monkeypatch, body: bytes, digest: str | None):
     monkeypatch.setattr(appimage, "_notify", lambda text: None)
 
 
-def test_an_update_swaps_in_the_matching_download_then_restarts(monkeypatch, as_appimage, tmp_path):
+@pytest.mark.parametrize("tray, quits, signal_number", [
+    (4321, 4321, appimage.signal.SIGINT),  # from the window or the tray menu: the tray app quits, and the window with it
+    (None, "self", appimage.signal.SIGTERM),  # a window open without the tray app ends itself; its GTK loop ignores SIGINT
+])
+def test_an_update_swaps_in_the_matching_download_then_restarts(monkeypatch, as_appimage, tray, quits, signal_number):
     as_appimage.parent.mkdir(parents=True)
     as_appimage.write_bytes(b"old")
     body = b"the new AppImage"
     _fake_github(monkeypatch, body, "sha256:" + hashlib.sha256(body).hexdigest())
+    monkeypatch.setattr(install, "tray_pid", lambda: tray)
+    quits = os.getpid() if quits == "self" else quits
     restarted, quit = [], []
-    monkeypatch.setattr(appimage, "_restart_after_quitting", restarted.append)
-    monkeypatch.setattr(appimage.os, "kill", lambda pid, number: quit.append(number))
+    monkeypatch.setattr(appimage, "_restart_after_quitting", lambda file, pid: restarted.append((file, pid)))
+    monkeypatch.setattr(appimage.os, "kill", lambda pid, number: quit.append((pid, number)))
     appimage.update(as_appimage)
     assert as_appimage.read_bytes() == body and os.access(as_appimage, os.X_OK)
-    assert restarted == [as_appimage] and quit == [appimage.signal.SIGINT]
+    assert restarted == [(as_appimage, quits)] and quit == [(quits, signal_number)]
     assert list(as_appimage.parent.iterdir()) == [as_appimage]  # no download left behind
+
+
+def test_an_update_from_the_window_quits_the_tray_app_and_starts_the_new_one(monkeypatch, as_appimage, tmp_path):
+    """The 2.0.0 bug: Update in the window quit only the window, which never quit, so the new version never started."""
+    as_appimage.parent.mkdir(parents=True)
+    started = tmp_path / "started"
+    body = f"#!/bin/sh\necho \"$@\" > {started}\n".encode()
+    _fake_github(monkeypatch, body, "sha256:" + hashlib.sha256(body).hexdigest())
+    monkeypatch.setenv("PATH", "/usr/bin")  # no uwsm-app, so it starts the file directly
+    monkeypatch.setattr(tray_icon, "STATUS_PATH", tmp_path / "state" / "status.json")
+    tray = subprocess.Popen(["sleep", "30"])  # stands in for the tray app; this test process is the window
+    monkeypatch.setattr(install, "tray_pid", lambda: tray.pid)
+    appimage.update(as_appimage)
+    assert tray.wait(timeout=5) == -appimage.signal.SIGINT
+    for _ in range(50):
+        if started.exists():
+            break
+        time.sleep(0.1)
+    assert started.read_text() == "--tray\n"
 
 
 @pytest.mark.parametrize("digest", ["sha256:" + "0" * 64, None, "md5:abc"])
@@ -143,8 +168,7 @@ def test_the_restart_waits_for_ghostwriter_to_quit_then_starts_the_new_one(monke
     monkeypatch.setenv("PATH", "/usr/bin")  # no uwsm-app, so it starts the file directly
     monkeypatch.setattr(tray_icon, "STATUS_PATH", tmp_path / "state" / "status.json")
     stand_in = subprocess.Popen(["sleep", "30"])
-    monkeypatch.setattr(appimage.os, "getpid", lambda: stand_in.pid)
-    appimage._restart_after_quitting(new)
+    appimage._restart_after_quitting(new, stand_in.pid)
     assert (tmp_path / "state" / install.STARTING_MARKER).exists()  # Omarchy's keys don't start a copy meanwhile
     time.sleep(0.5)
     assert not started.exists()  # Ghostwriter hasn't quit yet
