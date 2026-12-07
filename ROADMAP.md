@@ -157,11 +157,14 @@ Planned 2026-12-05; the full plan is in [plans/installers.md](plans/installers.m
 - [x] `install.bat` becomes a developer-only setup; the README drops the one-line command
 - [x] Omarchy AppImage (newer runtime, no fuse2): moves itself into `~/Applications`, installs with one pasted line, and Check for updates swaps in the new file. Built 2026-12-05 and checked on my main PC (launcher, bar panel Start, Right Alt dictation)
 - [ ] Try the AppImage on a fresh Omarchy install
-- [ ] Release 2.0.0: the Linux port, the tiers, and both installers, after my Windows check
+- [x] Release 2.0.0: the Linux port, the tiers, and both installers, after my Windows check (2026-12-06)
 - [ ] After 2.0.0 is out: Check for updates from one real release to the next on both systems, and a real 1.7.0 copy updating through `get.ps1`
 - [ ] Later: `ghostwriter-dictation-bin` on the AUR once registration reopens, and winget if I want it
 - [ ] Stretch goal: Ghostwriter in Omarchy's own dictation menu, next to Superwhisper and Voxtype
 - **Checkpoint:** a fresh install from each download works, and Check for updates moves each to a newer build
+
+## Version 2.0.0 released 2026-12-06
+Linux on Omarchy, the three speech model tiers, and real installers: `Ghostwriter-Setup.exe` on Windows and `Ghostwriter-x86_64.AppImage` on Omarchy, both from one GitHub release.
 
 ## Version 1.7.0 released 2026-11-22
 The fresh app window from my mockups, app icons, totals and single deletes in History, an editable Dictionary with import and export, and settings that no longer reset or lose changes.

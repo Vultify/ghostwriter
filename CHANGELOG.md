@@ -6,30 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-06
+
+Ghostwriter comes to Linux on Omarchy, and installs like a normal app on both systems: `Ghostwriter-Setup.exe` on Windows and `Ghostwriter-x86_64.AppImage` on Omarchy, each with its own Python and speech engine inside. It picks one of three speech model tiers to suit your graphics card, and dictates with whisper.cpp everywhere. Version 1.8.0 was never released; everything planned for it is here.
+
 ### Added
 - Ghostwriter for Omarchy comes as one file, `Ghostwriter-x86_64.AppImage`, from the latest release. The first start moves it into `~/Applications` and adds it to the app launcher, the bar, and Omarchy's dictation menu, all pointing at that file. Check for updates downloads the new AppImage, checks it against the release's checksum, and starts it again.
 - Ghostwriter for Windows comes as a normal setup, `Ghostwriter-Setup.exe`, with its own Python and speech engine inside. It installs for your user with no admin prompt, shows up in Installed apps with Uninstall, and keeps your settings, dictionary, and history in `%APPDATA%\Ghostwriter`, moving them over from a copy installed with the old one-line command. Check for updates downloads the new setup, checks it against the release's checksum, and runs it, and Ghostwriter starts again in the tray.
-
-### Changed
-- On Windows, the PowerShell install command is replaced by the setup. A copy installed with it moves to the setup on its next Check for updates, bringing its settings, dictionary, and history, and its old folder is removed. `install.bat` is now only for working on Ghostwriter from a git checkout.
-- Three speech model tiers replace the engine choice: Phantom (Whisper large-v3-turbo, 1.6 GB) for high-end PCs, Spirit (the compressed large-v3-turbo, 0.6 GB) for laptops and mid-range PCs, and Wisp (Whisper base.en, 0.15 GB) for older or low-power PCs. Ghostwriter picks one on its own: NVIDIA cards start on Phantom, everything else starts on Wisp, times it on a short clip, and moves up in the background while the next tier would still feel quick. A tier that fails or runs too slow drops to the one below and isn't tried again on that graphics card. Settings shows the three with Recommended on Ghostwriter's pick, and the welcome says which one it picked.
-- After an update changes Ghostwriter's panel in Omarchy's bar, the bar restarts once to load it, since it otherwise keeps running the old panel until you log in again.
-- Every PC dictates with whisper.cpp, NVIDIA cards included. It matched faster-whisper's accuracy and speed on an RTX 4090.
-- Graphics built into the processor get Wisp, which heard a 6 second clip in about 0.6 s on an Intel UHD 770 (under Linux), where the compressed large model took about 6 s.
-
-### Removed
-- faster-whisper and its NVIDIA-only libraries, so installs on NVIDIA PCs are about 2.3 GB smaller. An update removes them from an existing install.
-
-### Fixed
-- Wisp couldn't load on Windows once downloaded, so switching to it failed, and a PC set to Wisp wouldn't start. Ghostwriter now keeps the speech models it downloads as plain files in its own folder (`%LOCALAPPDATA%\Ghostwriter\models` on Windows, `~/.cache/ghostwriter/models` on Linux). Models downloaded by earlier versions are still used where they work, so nothing is downloaded again without need.
-- Picking a speech model again after it failed to load, with another one picked in between, now tries it again instead of doing nothing. A model picked while another was still loading now loads even if that one fails.
-
-## [1.8.0] - 2026-11-29
-
-Ghostwriter comes to Linux: it installs on Omarchy as an Arch package, with its own panel in the bar. On every system, dictionary fixes see past a stray comma and the first dictation with whisper.cpp is quicker.
-
-### Added
-- Ghostwriter installs on Omarchy as an Arch package, `ghostwriter-dictation`, with its own Python and speech engine inside, so Omarchy's Update keeps it up to date. Check for updates on the package opens Omarchy's Update, which closes Ghostwriter, updates it with the rest of your system, and starts it again. Everything you see is still called Ghostwriter; only the package and its command, `ghostwriter-dictation`, have their own name, since Arch already has an app called ghostwriter (a Markdown editor).
 - whisper.cpp builds on Linux with `scripts/build_whisper_cpp.sh`. It includes processor code for every generation of x86 processor and picks the best one at startup, so it also runs on budget chips without AVX.
 - The hotkey works on Linux. Ghostwriter reads presses and releases straight from every keyboard, including ones plugged in or paired later, so it works on any desktop. It needs the user in the `input` group, and says so if they aren't. Keyboard layouts where Right Alt is AltGr get Right Ctrl by default, like on Windows.
 - Pasting works on Linux with Hyprland. Hyprland presses Ctrl+V, or Ctrl+Shift+V in terminals, so it works in every app, older X11 ones like games included. The dictated text stays out of clipboard history, and the old clipboard comes back afterward (images included; formatted text comes back as plain text).
@@ -37,7 +20,7 @@ Ghostwriter comes to Linux: it installs on Omarchy as an Arch package, with its 
 - Ghostwriter starts on Linux, with the ghost in the desktop's tray and its full menu, opened with a left click (on Omarchy its panel in the bar takes the tray icon's place). Message boxes, light and dark mode, the start and stop sounds, and one copy at a time work there too.
 - On Linux, a Dictation switch in the tray menu and on Omarchy's panel turns dictation off without quitting, so the hotkey works as a normal key (handy in games). A recording in progress still gets typed out, and the ghost fades while it's off.
 - The app window works on Linux (it needs WebKitGTK, `webkit2gtk-4.1`). The desktop draws its frame, it floats centered on Hyprland like Omarchy's own utility windows, and opening it again brings it to the front. It calls the system Omarchy on Omarchy and Linux elsewhere, as in "Omarchy default" for the mic.
-- On Linux, Ghostwriter can be in the app launcher with its ghost icon (the package adds it, and a git checkout adds it with `python -m ghostwriter.linux.shortcuts`), and Start at login works: it starts in the bar when you log in, without opening the window. Both are standard desktop entries, so they work on Omarchy, GNOME, and KDE alike.
+- On Linux, Ghostwriter can be in the app launcher with its ghost icon (the AppImage adds it, and a git checkout adds it with `python -m ghostwriter.linux.shortcuts`), and Start at login works: it starts in the bar when you log in, without opening the window. Both are standard desktop entries, so they work on Omarchy, GNOME, and KDE alike.
 - Pick a mic on Linux, from the tray menu, Omarchy's panel, or Settings, under the same names the desktop's sound settings use. If the picked mic is unplugged, Ghostwriter records from the system's default mic instead.
 - Lowering other sounds while listening works on Linux. Music and videos fade to a share of their own volume while you talk and come back after, through PipeWire, so it covers every speaker and headset. An app playing several sounds, like a browser with two tabs going, keeps each at its own share, and volumes a crash left down go back on the next start, like on Windows.
 - The listening pill works on Linux, at the bottom center of the screen you're on, with the same live mic level, typing dots, and stop square as on Windows. It never takes the keyboard and lets clicks through. It needs `gtk4-layer-shell`, and works on Omarchy, KDE, and other desktops with overlay layers; GNOME has none, so it doesn't show there yet.
@@ -46,17 +29,20 @@ Ghostwriter comes to Linux: it installs on Omarchy as an Arch package, with its 
 - On Omarchy, Ghostwriter can be the dictation app: pick it in Omarchy's menu under Setup > Defaults > Dictation. Omarchy's own dictation keys then run it: hold Right Alt to talk, or press Alt + Space to start and stop hands free. They work without the `input` group, and if Ghostwriter isn't running, a press starts it in the bar. On a new install where Ghostwriter can't read the keyboard, it starts anyway and tells you to pick it there, instead of stopping to ask for the `input` group. The tray menu, Omarchy's panel, and Settings show Omarchy's keys instead of the hotkey picker. The package adds Ghostwriter to that menu the first time it starts; a git checkout adds it with `python -m ghostwriter.linux.shortcuts`, along with a `ghostwriter` command.
 
 ### Changed
+- On Windows, the PowerShell install command is replaced by the setup. A copy installed with it moves to the setup on its next Check for updates, bringing its settings, dictionary, and history, and its old folder is removed. `install.bat` is now only for working on Ghostwriter from a git checkout.
+- Three speech model tiers replace the engine choice: Phantom (Whisper large-v3-turbo, 1.6 GB) for high-end PCs, Spirit (the compressed large-v3-turbo, 0.6 GB) for laptops and mid-range PCs, and Wisp (Whisper base.en, 0.15 GB) for older or low-power PCs. Ghostwriter picks one on its own: NVIDIA cards start on Phantom, everything else starts on Wisp, times it on a short clip, and moves up in the background while the next tier would still feel quick. A tier that fails or runs too slow drops to the one below and isn't tried again on that graphics card. Settings shows the three with Recommended on Ghostwriter's pick, and the welcome says which one it picked.
+- After an update changes Ghostwriter's panel in Omarchy's bar, the bar restarts once to load it, since it otherwise keeps running the old panel until you log in again.
+- Every PC dictates with whisper.cpp, NVIDIA cards included. It matched faster-whisper's accuracy and speed on an RTX 4090.
+- Graphics built into the processor get Wisp, which heard a 6 second clip in about 0.6 s on an Intel UHD 770 (under Linux), where the compressed large model took about 6 s.
 - Dictionary fixes also match when Whisper puts a comma between the words, so `cloud code -> Claude Code` fixes "Cloud, Code." too. A period still ends the match, so a fix never joins two sentences.
-- On Linux, your settings, dictionary, history, and logs live in `~/.local/share/ghostwriter`, so Ghostwriter can be installed as a package. A copy that kept them in its own folder moves them there the first time it starts. Windows keeps them in the Ghostwriter folder.
-- On Linux, Ghostwriter always dictates with whisper.cpp, NVIDIA cards included, and Settings says so from the start. faster-whisper stays Windows only, since only Windows installs come with the CUDA libraries it needs.
-- On Linux, Settings and the welcome no longer claim the hotkey is hidden from the app in front, since only Windows hides it there.
+- On Linux, your settings, dictionary, history, and logs live in `~/.local/share/ghostwriter`, outside the program folder.
+- Speech models download as plain files into Ghostwriter's own folder (`%LOCALAPPDATA%\Ghostwriter\models` on Windows, `~/.cache/ghostwriter/models` on Linux). Models downloaded by earlier versions are still used where they work, so nothing is downloaded again without need.
+
+### Removed
+- faster-whisper and its NVIDIA-only libraries, so installs on NVIDIA PCs are about 2.3 GB smaller. An update removes them from an existing install.
 
 ### Fixed
-- On Linux with an NVIDIA card, the speech engine no longer crashes as Ghostwriter quits (about one quit in eight, inside NVIDIA's driver while the engine cleaned up). Ghostwriter now ends it outright, as it already did on Windows, so no crash reports pile up.
-- On Linux, quitting Ghostwriter or its window while a sound plays no longer crashes it on the way out (about one quit in ten, inside PipeWire's sound plugin).
-- The app window opens on Linux PCs with an NVIDIA card. Under Wayland, NVIDIA's driver closed it before it showed, so there the window now draws without WebKit's DMA-BUF mode. If the window ever closes on its own, the reason is in logs/window.log.
 - The first dictation after Ghostwriter starts is as quick as the rest with whisper.cpp. Its warm-up used to be skipped as silence, so the first dictation paid the graphics card's startup cost (up to a second).
-- On Linux, the old clipboard comes back even when Hyprland refuses the paste keys.
 
 ## [1.7.0] - 2026-11-22
 
@@ -204,8 +190,8 @@ The first release: local, unlimited dictation that replaces Wispr Flow for my da
 - A log at `logs/ghostwriter.log`, one copy running at a time, and an error message if it can't start.
 - Tests for the clipboard, hotkey, mic, dictionary, lock mode, settings, and the full dictation loop.
 
-[Unreleased]: https://github.com/Vultify/ghostwriter/compare/v1.8.0...HEAD
-[1.8.0]: https://github.com/Vultify/ghostwriter/compare/v1.7.0...v1.8.0
+[Unreleased]: https://github.com/Vultify/ghostwriter/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Vultify/ghostwriter/compare/v1.7.0...v2.0.0
 [1.7.0]: https://github.com/Vultify/ghostwriter/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Vultify/ghostwriter/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Vultify/ghostwriter/compare/v1.4.0...v1.5.0
