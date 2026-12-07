@@ -6,8 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-06
+
 ### Fixed
 - Update in the app window on Omarchy now works. It used to download the new version and then hang, with the old version still running in the bar. Now Ghostwriter closes, window included, and the new version starts in the bar a few seconds later.
+
+Coming from 2.0.0 on Omarchy, the update to 2.0.1 still downloads but doesn't start the new version by itself, since 2.0.0 does the updating. Quit Ghostwriter from the bar and start it again from the app launcher, and you're on 2.0.1. Updates after that start the new version on their own.
 
 ## [2.0.0] - 2026-12-06
 
@@ -193,7 +197,8 @@ The first release: local, unlimited dictation that replaces Wispr Flow for my da
 - A log at `logs/ghostwriter.log`, one copy running at a time, and an error message if it can't start.
 - Tests for the clipboard, hotkey, mic, dictionary, lock mode, settings, and the full dictation loop.
 
-[Unreleased]: https://github.com/Vultify/ghostwriter/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Vultify/ghostwriter/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/Vultify/ghostwriter/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/Vultify/ghostwriter/compare/v1.7.0...v2.0.0
 [1.7.0]: https://github.com/Vultify/ghostwriter/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Vultify/ghostwriter/compare/v1.5.0...v1.6.0
