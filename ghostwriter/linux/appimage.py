@@ -111,7 +111,9 @@ def _restart_after_quitting(appimage: Path, quitting: int) -> None:
     starting.touch()
     start = ["uwsm-app", "--", str(appimage), "--tray"] if shutil.which("uwsm-app") else [str(appimage), "--tray"]
     script = 'while kill -0 "$1" 2>/dev/null; do sleep 0.1; done; shift; exec "$@"'
-    subprocess.Popen(["bash", "-c", script, "restart", str(quitting), *start], start_new_session=True,
+    # Started from the home folder: this process runs inside an AppImage's temporary folder, which is gone by the time
+    # the new copy starts, and uwsm-app starts apps in the folder it was started from, so it would fail silently.
+    subprocess.Popen(["bash", "-c", script, "restart", str(quitting), *start], start_new_session=True, cwd=Path.home(),
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
