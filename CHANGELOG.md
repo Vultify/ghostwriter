@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- Update in the app window on Omarchy now works. It used to download the new version and then hang, with the old version still running in the bar. Now Ghostwriter closes, window included, and the new version starts in the bar a few seconds later.
+
 ## [2.0.0] - 2026-12-06
 
 Ghostwriter comes to Linux on Omarchy, and installs like a normal app on both systems: `Ghostwriter-Setup.exe` on Windows and `Ghostwriter-x86_64.AppImage` on Omarchy, each with its own Python and speech engine inside. It picks one of three speech model tiers to suit your graphics card, and dictates with whisper.cpp everywhere. Version 1.8.0 was never released; everything planned for it is here.

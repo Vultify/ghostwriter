@@ -94,7 +94,10 @@ def update(appimage: Path | None = paths.APPIMAGE, timeout: float = 30) -> None:
     tray = install.tray_pid()
     _restart_after_quitting(appimage, tray or os.getpid())
     if tray:
-        os.kill(tray, signal.SIGINT)  # the same clean quit as Ctrl+C or the bar panel's Quit
+        try:
+            os.kill(tray, signal.SIGINT)  # the same clean quit as Ctrl+C or the bar panel's Quit
+        except ProcessLookupError:  # it quit on its own meanwhile, and the restart starts the new one all the same
+            pass
     else:
         # No tray app running, so this is a window on its own. Its GTK loop never hands Python a SIGINT, but nothing
         # handles SIGTERM there, so that ends it.

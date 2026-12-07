@@ -134,19 +134,39 @@ def test_an_update_from_the_window_quits_the_tray_app_and_starts_the_new_one(mon
     """The 2.0.0 bug: Update in the window quit only the window, which never quit, so the new version never started."""
     as_appimage.parent.mkdir(parents=True)
     started = tmp_path / "started"
-    body = f"#!/bin/sh\necho \"$@\" $PWD > {started}\n".encode()
+    body = f"#!/bin/sh\necho \"$@\" $(pwd -P) > {started}\n".encode()
     _fake_github(monkeypatch, body, "sha256:" + hashlib.sha256(body).hexdigest())
     monkeypatch.setenv("PATH", "/usr/bin")  # no uwsm-app, so it starts the file directly
     monkeypatch.setattr(tray_icon, "STATUS_PATH", tmp_path / "state" / "status.json")
     tray = subprocess.Popen(["sleep", "30"])  # stands in for the tray app; this test process is the window
     monkeypatch.setattr(install, "tray_pid", lambda: tray.pid)
-    appimage.update(as_appimage)
-    assert tray.wait(timeout=5) == -appimage.signal.SIGINT
-    for _ in range(50):
-        if started.exists():
-            break
-        time.sleep(0.1)
-    assert started.read_text() == f"--tray {Path.home()}\n"
+    try:
+        appimage.update(as_appimage)
+        assert tray.wait(timeout=5) == -appimage.signal.SIGINT
+        for _ in range(50):
+            if started.exists():
+                break
+            time.sleep(0.1)
+        assert started.read_text() == f"--tray {Path.home().resolve()}\n"
+    finally:
+        tray.kill()
+        tray.wait()
+
+
+def test_an_update_still_restarts_when_the_tray_app_quit_meanwhile(monkeypatch, as_appimage):
+    as_appimage.parent.mkdir(parents=True)
+    body = b"the new AppImage"
+    _fake_github(monkeypatch, body, "sha256:" + hashlib.sha256(body).hexdigest())
+    monkeypatch.setattr(install, "tray_pid", lambda: 4321)
+    restarted = []
+    monkeypatch.setattr(appimage, "_restart_after_quitting", lambda file, pid: restarted.append(pid))
+
+    def gone(pid, number):
+        raise ProcessLookupError
+
+    monkeypatch.setattr(appimage.os, "kill", gone)
+    appimage.update(as_appimage)  # no error shown for an update that worked
+    assert restarted == [4321]
 
 
 @pytest.mark.parametrize("digest", ["sha256:" + "0" * 64, None, "md5:abc"])
@@ -164,7 +184,7 @@ def test_an_update_that_doesnt_match_github_s_checksum_is_refused(monkeypatch, a
 def test_the_restart_waits_for_ghostwriter_to_quit_then_starts_the_new_one(monkeypatch, tmp_path):
     started = tmp_path / "started"
     new = tmp_path / appimage.FILE_NAME
-    new.write_text(f"#!/bin/sh\necho \"$@\" $PWD > {started}\n")
+    new.write_text(f"#!/bin/sh\necho \"$@\" $(pwd -P) > {started}\n")
     new.chmod(0o755)
     monkeypatch.setenv("PATH", "/usr/bin")  # no uwsm-app, so it starts the file directly
     monkeypatch.setattr(tray_icon, "STATUS_PATH", tmp_path / "state" / "status.json")
@@ -180,4 +200,4 @@ def test_the_restart_waits_for_ghostwriter_to_quit_then_starts_the_new_one(monke
             break
         time.sleep(0.1)
     # from the home folder, never the old copy's AppImage folder, which is gone by then
-    assert started.read_text() == f"--tray {Path.home()}\n"
+    assert started.read_text() == f"--tray {Path.home().resolve()}\n"
