@@ -6,7 +6,7 @@ Hold a hotkey, talk, let go, and the text appears wherever the cursor is.
 
 ## Status
 
-Version 2.0.0, for Windows and for Linux on Omarchy. It's what I use every day instead of Wispr Flow. See [CHANGELOG.md](CHANGELOG.md) for what's in it and [ROADMAP.md](ROADMAP.md) for what's next.
+Version 2.0.1, for Windows and for Linux on Omarchy. It's what I use every day instead of Wispr Flow. See [CHANGELOG.md](CHANGELOG.md) for what's in it and [ROADMAP.md](ROADMAP.md) for what's next.
 
 ## Install
 

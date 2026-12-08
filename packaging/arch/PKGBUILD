@@ -4,7 +4,7 @@
 # scripts/build_package.sh builds it from a checkout to try before a release.
 
 pkgname=ghostwriter-dictation
-pkgver=2.0.0
+pkgver=2.0.1
 pkgrel=1
 pkgdesc="Ghostwriter: hold a key, talk, and the text lands where you're typing (local speech to text for Omarchy)"
 arch=('x86_64')
