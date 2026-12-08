@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [2.0.1] - 2026-12-06
+## [2.0.1] - 2026-12-07
 
 ### Fixed
 - Update in the app window on Omarchy now works. It used to download the new version and then hang, with the old version still running in the bar. Now Ghostwriter closes, window included, and the new version starts in the bar a few seconds later.

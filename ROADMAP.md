@@ -163,7 +163,7 @@ Planned 2026-12-05; the full plan is in [plans/installers.md](plans/installers.m
 - [ ] Stretch goal: Ghostwriter in Omarchy's own dictation menu, next to Superwhisper and Voxtype
 - **Checkpoint:** a fresh install from each download works, and Check for updates moves each to a newer build
 
-## Version 2.0.1 released 2026-12-06
+## Version 2.0.1 released 2026-12-07
 Update in the app window on Omarchy closes Ghostwriter and starts the new version, instead of hanging.
 
 ## Version 2.0.0 released 2026-12-06
